@@ -1,0 +1,1534 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TOKYO DRIFT — Visual Novel Racing</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Share+Tech+Mono&family=Noto+Sans+JP:wght@300;400;700;900&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+
+:root{
+  --black:#000000;
+  --white:#ffffff;
+  --gray-900:#0a0a0a;
+  --gray-800:#111111;
+  --gray-700:#1a1a1a;
+  --gray-600:#222222;
+  --gray-500:#444444;
+  --gray-400:#666666;
+  --gray-300:#999999;
+  --gray-200:#cccccc;
+  --gray-100:#eeeeee;
+  --accent:#ffffff;
+  --font-display:'Bebas Neue',sans-serif;
+  --font-mono:'Share Tech Mono',monospace;
+  --font-body:'Noto Sans JP',sans-serif;
+}
+
+html{scroll-behavior:smooth}
+
+body{
+  background:var(--black);
+  color:var(--white);
+  font-family:var(--font-body);
+  overflow-x:hidden;
+  cursor:crosshair;
+}
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar{width:3px}
+::-webkit-scrollbar-track{background:var(--black)}
+::-webkit-scrollbar-thumb{background:var(--white)}
+
+/* ══════════════════════════════════
+   NOISE OVERLAY
+══════════════════════════════════ */
+body::before{
+  content:'';
+  position:fixed;
+  inset:0;
+  pointer-events:none;
+  z-index:9999;
+  opacity:.025;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+  background-repeat:repeat;
+  background-size:128px;
+}
+
+/* ══════════════════════════════════
+   NAVIGATION
+══════════════════════════════════ */
+nav{
+  position:fixed;top:0;left:0;right:0;
+  z-index:1000;
+  padding:0 40px;
+  height:64px;
+  display:flex;align-items:center;justify-content:space-between;
+  background:rgba(0,0,0,0.92);
+  border-bottom:1px solid rgba(255,255,255,0.08);
+  backdrop-filter:blur(12px);
+  transition:all .3s;
+}
+
+.nav-logo{
+  font-family:var(--font-display);
+  font-size:28px;
+  letter-spacing:4px;
+  color:var(--white);
+  text-decoration:none;
+  display:flex;align-items:center;gap:10px;
+}
+.nav-logo-dot{
+  width:6px;height:6px;
+  background:var(--white);
+  border-radius:50%;
+  animation:pulse 2s ease infinite;
+}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.3;transform:scale(0.5)}}
+
+.nav-links{
+  display:flex;align-items:center;gap:0;
+  list-style:none;
+}
+.nav-links li a{
+  font-family:var(--font-mono);
+  font-size:11px;
+  letter-spacing:3px;
+  color:var(--gray-400);
+  text-decoration:none;
+  padding:20px 20px;
+  display:block;
+  text-transform:uppercase;
+  transition:color .2s;
+  position:relative;
+}
+.nav-links li a::after{
+  content:'';
+  position:absolute;bottom:0;left:20px;right:20px;
+  height:1px;background:var(--white);
+  transform:scaleX(0);transform-origin:left;
+  transition:transform .25s;
+}
+.nav-links li a:hover{color:var(--white)}
+.nav-links li a:hover::after{transform:scaleX(1)}
+
+.nav-cta{
+  display:flex;align-items:center;gap:12px;
+}
+.btn-nav-reg{
+  font-family:var(--font-mono);font-size:10px;
+  letter-spacing:3px;text-transform:uppercase;
+  padding:9px 22px;
+  border:1px solid var(--white);
+  background:transparent;
+  color:var(--white);
+  cursor:pointer;
+  transition:all .2s;
+}
+.btn-nav-reg:hover{background:var(--white);color:var(--black)}
+
+.btn-nav-feedback{
+  font-family:var(--font-mono);font-size:10px;
+  letter-spacing:3px;text-transform:uppercase;
+  padding:9px 22px;
+  border:1px solid rgba(255,255,255,0.3);
+  background:transparent;
+  color:var(--gray-300);
+  cursor:pointer;
+  transition:all .2s;
+}
+.btn-nav-feedback:hover{border-color:var(--white);color:var(--white)}
+
+/* Mobile hamburger */
+.hamburger{
+  display:none;
+  flex-direction:column;gap:5px;
+  cursor:pointer;padding:4px;
+  background:none;border:none;
+}
+.hamburger span{
+  display:block;width:24px;height:1px;
+  background:var(--white);
+  transition:all .3s;
+}
+
+/* Mobile menu */
+.mobile-menu{
+  display:none;
+  position:fixed;inset:0;
+  background:var(--black);
+  z-index:999;
+  flex-direction:column;align-items:center;justify-content:center;
+  gap:32px;
+  padding:80px 40px 40px;
+}
+.mobile-menu.open{display:flex}
+.mobile-menu a{
+  font-family:var(--font-display);
+  font-size:48px;letter-spacing:6px;
+  color:var(--white);text-decoration:none;
+  opacity:0;
+  animation:fadeUp .4s ease forwards;
+}
+.mobile-menu a:nth-child(1){animation-delay:.05s}
+.mobile-menu a:nth-child(2){animation-delay:.1s}
+.mobile-menu a:nth-child(3){animation-delay:.15s}
+.mobile-menu a:nth-child(4){animation-delay:.2s}
+.mobile-menu a:nth-child(5){animation-delay:.25s}
+.mobile-menu a:hover{color:var(--gray-400)}
+.mobile-close{
+  position:absolute;top:20px;right:40px;
+  background:none;border:none;color:var(--white);
+  font-size:32px;cursor:pointer;
+}
+
+/* ══════════════════════════════════
+   HERO
+══════════════════════════════════ */
+#hero{
+  position:relative;
+  height:100vh;min-height:700px;
+  display:flex;align-items:center;
+  overflow:hidden;
+}
+
+.hero-canvas{
+  position:absolute;inset:0;
+  z-index:0;
+}
+
+.hero-content{
+  position:relative;z-index:2;
+  padding:0 40px 0 60px;
+  max-width:900px;
+  margin-top:64px;
+}
+
+.hero-tag{
+  font-family:var(--font-mono);
+  font-size:11px;letter-spacing:6px;
+  color:var(--gray-400);
+  margin-bottom:28px;
+  display:flex;align-items:center;gap:14px;
+}
+.hero-tag::before{
+  content:'';display:block;
+  width:40px;height:1px;background:var(--gray-500);
+}
+
+.hero-title{
+  font-family:var(--font-display);
+  font-size:clamp(80px,13vw,180px);
+  line-height:.9;
+  letter-spacing:-2px;
+  color:var(--white);
+  text-transform:uppercase;
+  margin-bottom:24px;
+}
+
+.hero-subtitle{
+  font-family:var(--font-mono);
+  font-size:13px;letter-spacing:8px;
+  color:var(--gray-300);
+  margin-bottom:48px;
+  text-transform:uppercase;
+}
+
+.hero-btns{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+
+.btn-primary{
+  font-family:var(--font-mono);
+  font-size:12px;letter-spacing:4px;
+  text-transform:uppercase;
+  padding:16px 48px;
+  background:var(--white);color:var(--black);
+  border:2px solid var(--white);
+  cursor:pointer;
+  transition:all .2s;
+  text-decoration:none;display:inline-block;
+}
+.btn-primary:hover{
+  background:transparent;color:var(--white);
+}
+
+.btn-secondary{
+  font-family:var(--font-mono);
+  font-size:12px;letter-spacing:4px;
+  text-transform:uppercase;
+  padding:16px 48px;
+  background:transparent;color:var(--white);
+  border:2px solid rgba(255,255,255,0.25);
+  cursor:pointer;
+  transition:all .2s;
+  text-decoration:none;display:inline-block;
+}
+.btn-secondary:hover{border-color:var(--white)}
+
+.hero-scroll{
+  position:absolute;bottom:40px;left:50%;transform:translateX(-50%);
+  z-index:2;
+  display:flex;flex-direction:column;align-items:center;gap:8px;
+}
+.hero-scroll span{
+  font-family:var(--font-mono);font-size:9px;
+  letter-spacing:4px;color:var(--gray-500);
+  text-transform:uppercase;
+}
+.scroll-line{
+  width:1px;height:50px;
+  background:linear-gradient(180deg,var(--gray-500),transparent);
+  animation:scrollDown 1.5s ease infinite;
+}
+@keyframes scrollDown{0%{transform:scaleY(0);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}51%{transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+
+/* ══════════════════════════════════
+   SECTION STYLES
+══════════════════════════════════ */
+section{padding:120px 60px}
+
+.section-tag{
+  font-family:var(--font-mono);font-size:10px;
+  letter-spacing:5px;color:var(--gray-500);
+  text-transform:uppercase;margin-bottom:16px;
+  display:flex;align-items:center;gap:12px;
+}
+.section-tag::before{
+  content:'';width:24px;height:1px;background:var(--gray-600);
+}
+
+.section-title{
+  font-family:var(--font-display);
+  font-size:clamp(48px,7vw,96px);
+  letter-spacing:2px;color:var(--white);
+  line-height:1;margin-bottom:24px;
+}
+
+.section-divider{
+  width:100%;height:1px;
+  background:rgba(255,255,255,0.07);
+  margin:0;
+}
+
+/* ══════════════════════════════════
+   ABOUT SECTION
+══════════════════════════════════ */
+#about{
+  background:var(--black);
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:80px;
+  align-items:center;
+}
+
+.about-text p{
+  font-size:16px;line-height:1.9;
+  color:var(--gray-300);
+  margin-bottom:20px;
+}
+
+.about-stats{
+  display:grid;grid-template-columns:1fr 1fr;
+  gap:1px;background:rgba(255,255,255,0.08);
+  border:1px solid rgba(255,255,255,0.08);
+}
+.stat-item{
+  padding:32px 28px;
+  background:var(--black);
+}
+.stat-num{
+  font-family:var(--font-display);
+  font-size:56px;letter-spacing:2px;
+  color:var(--white);line-height:1;
+  margin-bottom:6px;
+}
+.stat-lbl{
+  font-family:var(--font-mono);font-size:10px;
+  letter-spacing:3px;color:var(--gray-500);
+  text-transform:uppercase;
+}
+
+/* ══════════════════════════════════
+   CHARACTERS SECTION
+══════════════════════════════════ */
+#characters{
+  background:var(--gray-900);
+  padding:120px 60px;
+}
+
+.chars-grid{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:1px;
+  background:rgba(255,255,255,0.06);
+  border:1px solid rgba(255,255,255,0.06);
+  margin-top:64px;
+}
+
+.char-card{
+  background:var(--black);
+  padding:48px 36px;
+  position:relative;
+  overflow:hidden;
+  transition:all .3s;
+  cursor:default;
+}
+.char-card::before{
+  content:'';
+  position:absolute;top:0;left:0;right:0;
+  height:1px;
+  background:var(--white);
+  transform:scaleX(0);transform-origin:left;
+  transition:transform .4s;
+}
+.char-card:hover{background:var(--gray-800)}
+.char-card:hover::before{transform:scaleX(1)}
+
+.char-num{
+  font-family:var(--font-mono);font-size:10px;
+  letter-spacing:3px;color:var(--gray-600);
+  margin-bottom:32px;
+}
+
+.char-svg-wrap{
+  height:200px;display:flex;
+  align-items:flex-end;justify-content:center;
+  margin-bottom:28px;
+  filter:grayscale(100%) contrast(1.2);
+  transition:filter .3s;
+}
+.char-card:hover .char-svg-wrap{filter:grayscale(80%) contrast(1.1)}
+
+.char-name{
+  font-family:var(--font-display);
+  font-size:42px;letter-spacing:3px;
+  color:var(--white);margin-bottom:6px;
+}
+.char-role{
+  font-family:var(--font-mono);font-size:9px;
+  letter-spacing:4px;color:var(--gray-500);
+  text-transform:uppercase;margin-bottom:16px;
+}
+.char-desc{
+  font-size:13px;line-height:1.7;color:var(--gray-400);
+}
+
+/* ══════════════════════════════════
+   STORY SECTION
+══════════════════════════════════ */
+#story{
+  background:var(--black);
+  padding:120px 60px;
+}
+
+.chapters-list{margin-top:64px}
+
+.chapter-item{
+  border-top:1px solid rgba(255,255,255,0.07);
+  display:grid;
+  grid-template-columns:80px 1fr auto;
+  align-items:center;gap:40px;
+  padding:28px 0;
+  transition:all .2s;
+  cursor:default;
+}
+.chapter-item:last-child{border-bottom:1px solid rgba(255,255,255,0.07)}
+.chapter-item:hover{padding-left:16px}
+
+.ch-num-label{
+  font-family:var(--font-mono);font-size:10px;
+  letter-spacing:3px;color:var(--gray-600);
+}
+.ch-info{display:flex;flex-direction:column;gap:4px}
+.ch-jp{
+  font-family:var(--font-display);
+  font-size:28px;letter-spacing:4px;color:var(--white);
+}
+.ch-en{
+  font-family:var(--font-mono);font-size:10px;
+  letter-spacing:3px;color:var(--gray-500);text-transform:uppercase;
+}
+.ch-arrow{
+  font-family:var(--font-mono);font-size:20px;
+  color:var(--gray-700);transition:all .2s;
+}
+.chapter-item:hover .ch-arrow{color:var(--white);transform:translateX(6px)}
+
+/* ══════════════════════════════════
+   ENDINGS SECTION
+══════════════════════════════════ */
+#endings{
+  background:var(--gray-900);
+  padding:120px 60px;
+}
+
+.endings-grid{
+  display:grid;
+  grid-template-columns:repeat(2,1fr);
+  gap:1px;background:rgba(255,255,255,0.06);
+  border:1px solid rgba(255,255,255,0.06);
+  margin-top:64px;
+}
+
+.ending-card{
+  background:var(--black);
+  padding:40px;
+  position:relative;overflow:hidden;
+  transition:background .3s;
+}
+.ending-card:hover{background:var(--gray-800)}
+
+.ending-type-badge{
+  font-family:var(--font-mono);font-size:9px;
+  letter-spacing:4px;color:var(--gray-500);
+  text-transform:uppercase;margin-bottom:16px;
+  display:inline-block;
+  border:1px solid rgba(255,255,255,0.1);
+  padding:4px 10px;
+}
+
+.ending-icon{font-size:32px;margin-bottom:16px;filter:grayscale(100%)}
+.ending-title{
+  font-family:var(--font-display);font-size:28px;
+  letter-spacing:2px;color:var(--white);margin-bottom:12px;
+}
+.ending-desc{font-size:13px;line-height:1.8;color:var(--gray-400)}
+
+/* ══════════════════════════════════
+   REGISTRATION SECTION
+══════════════════════════════════ */
+#register{
+  background:var(--white);
+  padding:120px 60px;
+  color:var(--black);
+}
+
+#register .section-tag{color:rgba(0,0,0,0.35)}
+#register .section-tag::before{background:rgba(0,0,0,0.15)}
+#register .section-title{color:var(--black)}
+
+.reg-layout{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:80px;
+  margin-top:64px;
+  align-items:start;
+}
+
+.reg-info p{
+  font-size:15px;line-height:1.9;color:rgba(0,0,0,0.6);
+  margin-bottom:16px;
+}
+
+.reg-perks{margin-top:32px;display:flex;flex-direction:column;gap:12px}
+.perk-item{
+  display:flex;align-items:center;gap:16px;
+  font-size:13px;color:rgba(0,0,0,0.6);
+  font-family:var(--font-mono);letter-spacing:1px;
+}
+.perk-item::before{
+  content:'✓';
+  font-size:11px;color:var(--black);
+  background:rgba(0,0,0,0.08);
+  width:24px;height:24px;
+  display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;
+}
+
+.reg-form{display:flex;flex-direction:column;gap:16px}
+
+.form-group{display:flex;flex-direction:column;gap:6px}
+
+.form-label{
+  font-family:var(--font-mono);font-size:9px;
+  letter-spacing:4px;color:rgba(0,0,0,0.45);
+  text-transform:uppercase;
+}
+
+.form-input{
+  font-family:var(--font-mono);font-size:13px;
+  padding:14px 16px;
+  background:transparent;
+  border:1px solid rgba(0,0,0,0.2);
+  color:var(--black);
+  outline:none;
+  transition:border-color .2s;
+  appearance:none;
+}
+.form-input:focus{border-color:var(--black)}
+.form-input::placeholder{color:rgba(0,0,0,0.25)}
+
+.form-select{
+  font-family:var(--font-mono);font-size:13px;
+  padding:14px 16px;
+  background:transparent;
+  border:1px solid rgba(0,0,0,0.2);
+  color:var(--black);
+  outline:none;
+  cursor:pointer;
+  appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M0 0l6 8 6-8z' fill='%23000'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 16px center;
+}
+
+.btn-register{
+  font-family:var(--font-mono);font-size:12px;
+  letter-spacing:4px;text-transform:uppercase;
+  padding:16px 32px;
+  background:var(--black);color:var(--white);
+  border:2px solid var(--black);
+  cursor:pointer;transition:all .2s;
+  margin-top:8px;
+}
+.btn-register:hover{background:transparent;color:var(--black)}
+
+/* ══════════════════════════════════
+   CONTACT / FEEDBACK SECTION
+══════════════════════════════════ */
+#contact{
+  background:var(--black);
+  padding:120px 60px;
+}
+
+.contact-layout{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:80px;
+  margin-top:64px;
+  align-items:start;
+}
+
+.contact-info{display:flex;flex-direction:column;gap:32px}
+
+.contact-item{
+  border-top:1px solid rgba(255,255,255,0.07);
+  padding-top:24px;
+  display:flex;flex-direction:column;gap:6px;
+}
+.contact-lbl{
+  font-family:var(--font-mono);font-size:9px;
+  letter-spacing:4px;color:var(--gray-600);text-transform:uppercase;
+}
+.contact-val{
+  font-family:var(--font-display);font-size:28px;
+  letter-spacing:2px;color:var(--white);
+  text-decoration:none;transition:color .2s;
+}
+a.contact-val:hover{color:var(--gray-400)}
+
+.feedback-form{display:flex;flex-direction:column;gap:16px}
+
+.form-input-dark{
+  font-family:var(--font-mono);font-size:13px;
+  padding:14px 16px;
+  background:transparent;
+  border:1px solid rgba(255,255,255,0.12);
+  color:var(--white);
+  outline:none;
+  transition:border-color .2s;
+  resize:none;
+}
+.form-input-dark:focus{border-color:var(--white)}
+.form-input-dark::placeholder{color:var(--gray-600)}
+
+.form-label-dark{
+  font-family:var(--font-mono);font-size:9px;
+  letter-spacing:4px;color:var(--gray-600);text-transform:uppercase;
+}
+
+.btn-feedback{
+  font-family:var(--font-mono);font-size:12px;
+  letter-spacing:4px;text-transform:uppercase;
+  padding:16px 32px;
+  background:transparent;color:var(--white);
+  border:1px solid rgba(255,255,255,0.3);
+  cursor:pointer;transition:all .2s;
+  display:flex;align-items:center;gap:12px;
+  width:fit-content;
+}
+.btn-feedback:hover{border-color:var(--white);background:rgba(255,255,255,0.04)}
+.btn-feedback-phone{
+  font-family:var(--font-mono);font-size:12px;
+  letter-spacing:4px;text-transform:uppercase;
+  padding:16px 32px;
+  background:var(--white);color:var(--black);
+  border:1px solid var(--white);
+  cursor:pointer;transition:all .2s;
+  display:flex;align-items:center;gap:12px;
+  text-decoration:none;width:fit-content;
+  margin-top:8px;
+}
+.btn-feedback-phone:hover{background:transparent;color:var(--white)}
+
+/* ══════════════════════════════════
+   FOOTER
+══════════════════════════════════ */
+footer{
+  background:var(--gray-900);
+  border-top:1px solid rgba(255,255,255,0.07);
+  padding:40px 60px;
+  display:flex;align-items:center;justify-content:space-between;
+  flex-wrap:wrap;gap:20px;
+}
+
+.footer-logo{
+  font-family:var(--font-display);
+  font-size:22px;letter-spacing:4px;color:var(--white);
+}
+
+.footer-copy{
+  font-family:var(--font-mono);font-size:10px;
+  letter-spacing:2px;color:var(--gray-600);
+}
+
+.footer-links{display:flex;gap:24px}
+.footer-links a{
+  font-family:var(--font-mono);font-size:10px;
+  letter-spacing:2px;color:var(--gray-600);
+  text-decoration:none;text-transform:uppercase;
+  transition:color .2s;
+}
+.footer-links a:hover{color:var(--white)}
+
+/* ══════════════════════════════════
+   MODALS
+══════════════════════════════════ */
+.modal-overlay{
+  position:fixed;inset:0;
+  background:rgba(0,0,0,0.95);
+  z-index:2000;
+  display:none;
+  align-items:center;justify-content:center;
+  padding:20px;
+  animation:fadeIn .25s ease;
+}
+.modal-overlay.open{display:flex}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+
+.modal{
+  background:var(--black);
+  border:1px solid rgba(255,255,255,0.12);
+  padding:56px 48px;
+  width:100%;max-width:520px;
+  position:relative;
+  animation:modalUp .3s ease;
+}
+@keyframes modalUp{from{transform:translateY(20px);opacity:0}to{transform:translateY(0);opacity:1}}
+
+.modal-close{
+  position:absolute;top:20px;right:24px;
+  background:none;border:none;
+  color:var(--gray-500);font-size:20px;
+  cursor:pointer;transition:color .2s;
+  font-family:var(--font-mono);
+  line-height:1;
+}
+.modal-close:hover{color:var(--white)}
+
+.modal-tag{
+  font-family:var(--font-mono);font-size:9px;
+  letter-spacing:4px;color:var(--gray-600);
+  text-transform:uppercase;margin-bottom:16px;
+}
+.modal-title{
+  font-family:var(--font-display);
+  font-size:48px;letter-spacing:3px;
+  color:var(--white);margin-bottom:32px;
+  line-height:1;
+}
+
+.modal-form{display:flex;flex-direction:column;gap:16px}
+.modal-actions{display:flex;gap:12px;margin-top:8px;flex-wrap:wrap}
+
+.modal-success{
+  display:none;
+  text-align:center;padding:20px 0;
+}
+.modal-success.show{display:block}
+.success-icon{font-size:48px;margin-bottom:16px;filter:grayscale(100%)}
+.success-text{
+  font-family:var(--font-mono);font-size:12px;
+  letter-spacing:3px;color:var(--gray-300);
+  text-transform:uppercase;line-height:1.8;
+}
+
+/* ══════════════════════════════════
+   TOAST
+══════════════════════════════════ */
+.toast{
+  position:fixed;bottom:32px;left:50%;
+  transform:translateX(-50%) translateY(20px);
+  background:var(--white);color:var(--black);
+  font-family:var(--font-mono);font-size:11px;
+  letter-spacing:3px;text-transform:uppercase;
+  padding:14px 28px;
+  z-index:3000;
+  opacity:0;
+  transition:all .3s;
+  pointer-events:none;
+  white-space:nowrap;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ══════════════════════════════════
+   ANIMATIONS ON SCROLL
+══════════════════════════════════ */
+.reveal{
+  opacity:0;transform:translateY(32px);
+  transition:opacity .6s ease,transform .6s ease;
+}
+.reveal.visible{opacity:1;transform:translateY(0)}
+.reveal-delay-1{transition-delay:.1s}
+.reveal-delay-2{transition-delay:.2s}
+.reveal-delay-3{transition-delay:.3s}
+
+/* ══════════════════════════════════
+   RESPONSIVE
+══════════════════════════════════ */
+@media(max-width:900px){
+  nav{padding:0 20px}
+  .nav-links,.nav-cta{display:none}
+  .hamburger{display:flex}
+  
+  section{padding:80px 24px}
+  #about,
+  .reg-layout,
+  .contact-layout{
+    grid-template-columns:1fr;gap:48px;
+  }
+  .chars-grid{grid-template-columns:1fr}
+  .endings-grid{grid-template-columns:1fr}
+  .hero-content{padding:0 24px;margin-top:80px}
+  footer{flex-direction:column;align-items:flex-start;padding:32px 24px}
+  #characters,#story,#endings{padding:80px 24px}
+  #register,#contact{padding:80px 24px}
+  .modal{padding:40px 28px}
+}
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════
+   NAVIGATION
+══════════════════════════════════ -->
+<nav id="navbar">
+  <a href="#hero" class="nav-logo">
+    <div class="nav-logo-dot"></div>
+    TOKYO DRIFT
+  </a>
+  <ul class="nav-links">
+    <li><a href="#about">О ИГРЕ</a></li>
+    <li><a href="#characters">ПЕРСОНАЖИ</a></li>
+    <li><a href="#story">ИСТОРИЯ</a></li>
+    <li><a href="#endings">КОНЦОВКИ</a></li>
+    <li><a href="#contact">КОНТАКТ</a></li>
+  </ul>
+  <div class="nav-cta">
+    <button class="btn-nav-feedback" onclick="openFeedback()">ОБРАТНАЯ СВЯЗЬ</button>
+    <button class="btn-nav-reg" onclick="openRegister()">РЕГИСТРАЦИЯ</button>
+  </div>
+  <button class="hamburger" onclick="toggleMobile()" id="hamburgerBtn" aria-label="Меню">
+    <span></span><span></span><span></span>
+  </button>
+</nav>
+
+<!-- Mobile Menu -->
+<div class="mobile-menu" id="mobileMenu">
+  <button class="mobile-close" onclick="toggleMobile()">✕</button>
+  <a href="#about" onclick="toggleMobile()">О ИГРЕ</a>
+  <a href="#characters" onclick="toggleMobile()">ПЕРСОНАЖИ</a>
+  <a href="#story" onclick="toggleMobile()">ИСТОРИЯ</a>
+  <a href="#endings" onclick="toggleMobile()">КОНЦОВКИ</a>
+  <a href="#contact" onclick="toggleMobile()">КОНТАКТ</a>
+  <a href="#" onclick="toggleMobile();openRegister()">РЕГИСТРАЦИЯ</a>
+  <a href="#" onclick="toggleMobile();openFeedback()">ОБРАТНАЯ СВЯЗЬ</a>
+</div>
+
+<!-- ══════════════════════════════════
+   HERO
+══════════════════════════════════ -->
+<section id="hero">
+  <canvas class="hero-canvas" id="heroCanvas"></canvas>
+  <div class="hero-content">
+    <div class="hero-tag">VISUAL NOVEL × RACING · TOKYO 1999</div>
+    <h1 class="hero-title">TOKYO<br>DRIFT</h1>
+    <p class="hero-subtitle">Night Circuit — ナイト・ドリフト</p>
+    <div class="hero-btns">
+      <a href="#about" class="btn-primary">НАЧАТЬ ПУТЬ</a>
+      <button class="btn-secondary" onclick="openRegister()">ЗАРЕГИСТРИРОВАТЬСЯ</button>
+    </div>
+  </div>
+  <div class="hero-scroll">
+    <div class="scroll-line"></div>
+    <span>ЛИСТАЙ</span>
+  </div>
+</section>
+
+<div class="section-divider"></div>
+
+<!-- ══════════════════════════════════
+   ABOUT
+══════════════════════════════════ -->
+<section id="about">
+  <div class="about-text reveal">
+    <div class="section-tag">О ИГРЕ</div>
+    <h2 class="section-title">НОЧНОЙ<br>ТОКИО</h2>
+    <p>1999 год. Токио живёт двойной жизнью. Днём — мегаполис, ночью — нелегальные гонки на горных шоссе и пустых магистралях. Хиро только прибыл в город и попал в самый центр этой жизни.</p>
+    <p>Tokyo Drift — визуальная новелла с элементами гонок. Ваши решения определяют отношения с персонажами, исход гонок и одну из четырёх уникальных концовок.</p>
+  </div>
+  <div class="about-stats reveal reveal-delay-2">
+    <div class="stat-item">
+      <div class="stat-num">5</div>
+      <div class="stat-lbl">Глав истории</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-num">4</div>
+      <div class="stat-lbl">Уникальных концовки</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-num">3</div>
+      <div class="stat-lbl">Главных персонажа</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-num">∞</div>
+      <div class="stat-lbl">Путей прохождения</div>
+    </div>
+  </div>
+</section>
+
+<div class="section-divider"></div>
+
+<!-- ══════════════════════════════════
+   CHARACTERS
+══════════════════════════════════ -->
+<section id="characters">
+  <div class="section-tag reveal">ПЕРСОНАЖИ</div>
+  <h2 class="section-title reveal">УЧАСТНИКИ<br>НОЧИ</h2>
+
+  <div class="chars-grid">
+    <!-- REIKO -->
+    <div class="char-card reveal">
+      <div class="char-num">01 / МЕХАНИК</div>
+      <div class="char-svg-wrap">
+        <svg width="120" height="260" viewBox="0 0 170 360" xmlns="http://www.w3.org/2000/svg">
+          <ellipse cx="85" cy="85" rx="48" ry="54" fill="#888"/>
+          <path d="M37 95 Q18 165 22 240 Q28 200 38 170 Q40 130 40 105" fill="#777"/>
+          <path d="M133 95 Q152 165 148 240 Q142 200 132 170 Q130 130 130 105" fill="#777"/>
+          <path d="M115 80 Q148 95 152 145 Q155 180 140 205 Q128 175 124 145 Q122 112 115 92" fill="#888"/>
+          <rect x="72" y="132" width="26" height="28" rx="5" fill="#ccc"/>
+          <path d="M28 188 Q44 156 85 148 Q126 156 142 188 L152 348 L18 348 Z" fill="#333"/>
+          <path d="M62 152 L85 170 L108 152" fill="none" stroke="#fff" stroke-width="2.5"/>
+          <ellipse cx="85" cy="88" rx="44" ry="50" fill="#ddd"/>
+          <path d="M41 72 Q44 42 58 34 Q72 28 85 30 Q98 28 112 34 Q126 42 129 72" fill="#888"/>
+          <ellipse cx="68" cy="92" rx="12" ry="14" fill="#555"/>
+          <ellipse cx="102" cy="92" rx="12" ry="14" fill="#555"/>
+          <circle cx="62" cy="86" r="5" fill="#fff"/>
+          <circle cx="96" cy="86" r="5" fill="#fff"/>
+          <path d="M55 105 Q68 112 82 106" fill="none" stroke="#888" stroke-width="2.5"/>
+          <path d="M88 106 Q102 112 115 105" fill="none" stroke="#888" stroke-width="2.5"/>
+          <path d="M72 128 Q85 138 98 128" fill="none" stroke="#aaa" stroke-width="2.8"/>
+        </svg>
+      </div>
+      <div class="char-name">РЕЙКО</div>
+      <div class="char-role">Гений механики · Таинственная союзница</div>
+      <p class="char-desc">Лучший механик подпольных гонок Токио. Её руки знают машину лучше, чем любой инженер. Почему она помогает новичку — загадка, у которой есть ответ.</p>
+    </div>
+
+    <!-- KEN -->
+    <div class="char-card reveal reveal-delay-1">
+      <div class="char-num">02 / ГОНЩИК</div>
+      <div class="char-svg-wrap">
+        <svg width="120" height="260" viewBox="0 0 170 360" xmlns="http://www.w3.org/2000/svg">
+          <ellipse cx="85" cy="82" rx="44" ry="50" fill="#ccc"/>
+          <path d="M41 72 Q44 38 58 28 Q72 20 85 22 Q98 20 112 28 Q126 38 129 72" fill="#aaa"/>
+          <path d="M41 78 Q36 92 38 108" fill="#aaa" stroke="#aaa" stroke-width="13" stroke-linecap="round"/>
+          <rect x="72" y="128" width="26" height="26" rx="4" fill="#ddd"/>
+          <path d="M24 182 Q40 152 85 144 Q130 152 146 182 L154 350 L16 350 Z" fill="#222"/>
+          <path d="M60 148 L85 168 L110 148" fill="none" stroke="#999" stroke-width="2.5"/>
+          <ellipse cx="85" cy="86" rx="42" ry="46" fill="#ddd"/>
+          <ellipse cx="67" cy="90" rx="12" ry="11" fill="#555"/>
+          <ellipse cx="103" cy="90" rx="12" ry="11" fill="#555"/>
+          <circle cx="61" cy="84" r="4.5" fill="#fff"/>
+          <circle cx="97" cy="84" r="4.5" fill="#fff"/>
+          <path d="M53 101 Q67 107 81 102" fill="none" stroke="#888" stroke-width="2.5"/>
+          <path d="M89 102 Q103 107 117 101" fill="none" stroke="#888" stroke-width="2.5"/>
+          <path d="M72 124 Q85 130 98 124" fill="none" stroke="#999" stroke-width="2.5"/>
+        </svg>
+      </div>
+      <div class="char-name">КЕН</div>
+      <div class="char-role">Ветеран трассы · Проводник</div>
+      <p class="char-desc">Первый, кто встретил Хиро в ночном Токио. Знает каждый поворот каждого шоссе. Дружелюбный, но не наивный — в гонках он всегда на первом месте.</p>
+    </div>
+
+    <!-- TAKESHI -->
+    <div class="char-card reveal reveal-delay-2">
+      <div class="char-num">03 / АНТАГОНИСТ</div>
+      <div class="char-svg-wrap">
+        <svg width="120" height="260" viewBox="0 0 170 360" xmlns="http://www.w3.org/2000/svg">
+          <ellipse cx="85" cy="78" rx="46" ry="52" fill="#111"/>
+          <path d="M39 70 Q36 32 52 22 Q68 14 85 16 Q102 14 118 22 Q134 32 131 70" fill="#111"/>
+          <path d="M39 76 Q34 90 36 106" fill="#111" stroke="#111" stroke-width="14" stroke-linecap="round"/>
+          <rect x="72" y="124" width="26" height="26" rx="3" fill="#ccc"/>
+          <path d="M22 178 Q38 148 85 140 Q132 148 148 178 L156 350 L14 350 Z" fill="#0a0a0a"/>
+          <rect x="14" y="178" width="142" height="7" fill="#555" opacity=".8"/>
+          <rect x="55" y="188" width="60" height="36" rx="4" fill="#0a0a0a"/>
+          <text x="85" y="200" font-family="monospace" font-size="8" fill="#888" text-anchor="middle">BLACK</text>
+          <text x="85" y="213" font-family="monospace" font-size="8" fill="#888" text-anchor="middle">VIPER</text>
+          <ellipse cx="85" cy="82" rx="44" ry="48" fill="#ccc"/>
+          <ellipse cx="67" cy="86" rx="12" ry="10" fill="#222"/>
+          <ellipse cx="103" cy="86" rx="12" ry="10" fill="#222"/>
+          <circle cx="61" cy="80" r="4" fill="#fff"/>
+          <circle cx="97" cy="80" r="4" fill="#fff"/>
+          <path d="M53 101 Q67 107 81 102" fill="none" stroke="#888" stroke-width="2.5"/>
+          <path d="M89 102 Q103 107 117 101" fill="none" stroke="#888" stroke-width="2.5"/>
+          <path d="M72 118 Q85 124 98 118" fill="none" stroke="#777" stroke-width="2.5"/>
+        </svg>
+      </div>
+      <div class="char-name">ТАКЭСИ</div>
+      <div class="char-role">Black Viper · Легенда трасс</div>
+      <p class="char-desc">Непобеждённый чемпион нелегальных гонок. Лидер команды Black Viper. Он не проигрывал три сезона подряд. Холодный, прямой, без страха. Достоин уважения.</p>
+    </div>
+  </div>
+</section>
+
+<div class="section-divider"></div>
+
+<!-- ══════════════════════════════════
+   STORY
+══════════════════════════════════ -->
+<section id="story">
+  <div class="section-tag reveal">ИСТОРИЯ</div>
+  <h2 class="section-title reveal">ПЯТЬ<br>ГЛАВ</h2>
+
+  <div class="chapters-list">
+    <div class="chapter-item reveal">
+      <div class="ch-num-label">ГЛАВА 01</div>
+      <div class="ch-info">
+        <div class="ch-jp">東京</div>
+        <div class="ch-en">ТОКИО · НАЧАЛО</div>
+      </div>
+      <div class="ch-arrow">→</div>
+    </div>
+    <div class="chapter-item reveal">
+      <div class="ch-num-label">ГЛАВА 02</div>
+      <div class="ch-info">
+        <div class="ch-jp">挑戦</div>
+        <div class="ch-en">ВЫЗОВ · ПЕРВАЯ ГОНКА</div>
+      </div>
+      <div class="ch-arrow">→</div>
+    </div>
+    <div class="chapter-item reveal">
+      <div class="ch-num-label">ГЛАВА 03</div>
+      <div class="ch-info">
+        <div class="ch-jp">勝利 / 敗北</div>
+        <div class="ch-en">ПОБЕДА ИЛИ ПОРАЖЕНИЕ</div>
+      </div>
+      <div class="ch-arrow">→</div>
+    </div>
+    <div class="chapter-item reveal">
+      <div class="ch-num-label">ГЛАВА 04</div>
+      <div class="ch-info">
+        <div class="ch-jp">裏切り</div>
+        <div class="ch-en">ПРЕДАТЕЛЬСТВО</div>
+      </div>
+      <div class="ch-arrow">→</div>
+    </div>
+    <div class="chapter-item reveal">
+      <div class="ch-num-label">ГЛАВА 05</div>
+      <div class="ch-info">
+        <div class="ch-jp">決戦</div>
+        <div class="ch-en">РЕШАЮЩАЯ ГОНКА</div>
+      </div>
+      <div class="ch-arrow">→</div>
+    </div>
+  </div>
+</section>
+
+<div class="section-divider"></div>
+
+<!-- ══════════════════════════════════
+   ENDINGS
+══════════════════════════════════ -->
+<section id="endings">
+  <div class="section-tag reveal">КОНЦОВКИ</div>
+  <h2 class="section-title reveal">ЧЕТЫРЕ<br>СУДЬБЫ</h2>
+
+  <div class="endings-grid">
+    <div class="ending-card reveal">
+      <div class="ending-type-badge">КОНЦОВКА A — ЛЕГЕНДА</div>
+      <div class="ending-icon">🏆</div>
+      <div class="ending-title">Легенда ночного Токио</div>
+      <p class="ending-desc">Хиро пересекает финишную черту первым. Крики, фары, неон — всё сливается в один момент. Его имя будет произноситься на всех трассах страны.</p>
+    </div>
+    <div class="ending-card reveal reveal-delay-1">
+      <div class="ending-type-badge">КОНЦОВКА A+ — ЛЕГЕНДА И ЛЮБОВЬ</div>
+      <div class="ending-icon">🏆</div>
+      <div class="ending-title">Скорость и сердце</div>
+      <p class="ending-desc">Победа на Midnight Circuit. Но важнее — взгляд Рейко. «Ты доказал мне кое-что», — говорит она тихо. Токио большой. Но иногда двое находят друг друга.</p>
+    </div>
+    <div class="ending-card reveal reveal-delay-2">
+      <div class="ending-type-badge">КОНЦОВКА B — ОДИНОЧНЫЙ КОРОЛЬ</div>
+      <div class="ending-icon">👑</div>
+      <div class="ending-title">Король без команды</div>
+      <p class="ending-desc">Ты победил один. Без команды, без поддержки. Такэси кивает с уважением. Одиночки редко становятся легендами. Ты — исключение.</p>
+    </div>
+    <div class="ending-card reveal reveal-delay-3">
+      <div class="ending-type-badge">КОНЦОВКА C/D — ПУТЬ ВПЕРЁД</div>
+      <div class="ending-icon">🌅</div>
+      <div class="ending-title">Рассвет над Токио</div>
+      <p class="ending-desc">Не всегда история заканчивается победой. Иногда — мудростью. «Вернись. Тебе есть чему учиться». Первая глава закончена. История только начинается.</p>
+    </div>
+  </div>
+</section>
+
+<div class="section-divider"></div>
+
+<!-- ══════════════════════════════════
+   REGISTRATION
+══════════════════════════════════ -->
+<section id="register">
+  <div class="section-tag reveal">РЕГИСТРАЦИЯ</div>
+  <h2 class="section-title reveal">НАЧНИ<br>ГОНКУ</h2>
+
+  <div class="reg-layout">
+    <div class="reg-info reveal">
+      <p>Зарегистрируйся, чтобы сохранять прогресс, участвовать в рейтингах и получать доступ к эксклюзивным материалам — арту, дополнительным концовкам и закулисным историям.</p>
+      <p>Токио не ждёт. Каждое решение имеет значение.</p>
+      <div class="reg-perks">
+        <div class="perk-item">Сохранение прогресса между сессиями</div>
+        <div class="perk-item">Доступ к таблице лидеров</div>
+        <div class="perk-item">Эксклюзивный арт персонажей</div>
+        <div class="perk-item">Ранний доступ к новым главам</div>
+        <div class="perk-item">Уведомления об обновлениях</div>
+      </div>
+    </div>
+    <div class="reveal reveal-delay-1">
+      <div id="regFormWrap">
+        <form class="reg-form" onsubmit="submitRegister(event)">
+          <div class="form-group">
+            <label class="form-label">ИМЯ ИГРОКА</label>
+            <input class="form-input" type="text" placeholder="Хиро_Токио" required id="regName">
+          </div>
+          <div class="form-group">
+            <label class="form-label">EMAIL</label>
+            <input class="form-input" type="email" placeholder="hiro@tokyo.jp" required id="regEmail">
+          </div>
+          <div class="form-group">
+            <label class="form-label">ПАРОЛЬ</label>
+            <input class="form-input" type="password" placeholder="••••••••" required id="regPass">
+          </div>
+          <div class="form-group">
+            <label class="form-label">СТИЛЬ ГОНКИ</label>
+            <select class="form-input form-select" id="regStyle">
+              <option value="">Выбери стиль...</option>
+              <option>Агрессивный дрифт</option>
+              <option>Точный расчёт</option>
+              <option>Командная игра</option>
+              <option>Одиночный волк</option>
+            </select>
+          </div>
+          <button type="submit" class="btn-register">▶ ЗАРЕГИСТРИРОВАТЬСЯ</button>
+        </form>
+      </div>
+      <div id="regSuccess" style="display:none;padding:40px 0;text-align:center">
+        <div style="font-size:48px;margin-bottom:20px">⬛</div>
+        <div style="font-family:var(--font-mono);font-size:12px;letter-spacing:3px;color:rgba(0,0,0,0.6);line-height:1.9;text-transform:uppercase">Регистрация завершена.<br>Добро пожаловать в ночной Токио.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="section-divider"></div>
+
+<!-- ══════════════════════════════════
+   CONTACT
+══════════════════════════════════ -->
+<section id="contact">
+  <div class="section-tag reveal">КОНТАКТ</div>
+  <h2 class="section-title reveal">ОБРАТНАЯ<br>СВЯЗЬ</h2>
+
+  <div class="contact-layout">
+    <div class="contact-info reveal">
+      <div class="contact-item">
+        <div class="contact-lbl">Телефон / WhatsApp</div>
+        <a class="contact-val" href="tel:+77473670881">+7 747 367-08-81</a>
+      </div>
+      <div class="contact-item">
+        <div class="contact-lbl">Связаться напрямую</div>
+        <a class="contact-val" href="tel:+77473670881">Позвонить</a>
+      </div>
+      <div class="contact-item">
+        <div class="contact-lbl">WhatsApp</div>
+        <a class="contact-val" href="https://wa.me/77473670881" target="_blank">Написать в WA</a>
+      </div>
+      <div style="margin-top:16px">
+        <a href="tel:+77473670881" class="btn-feedback-phone">
+          📞 &nbsp; +7 747 367-08-81
+        </a>
+      </div>
+    </div>
+
+    <div class="reveal reveal-delay-1">
+      <div id="feedbackFormWrap">
+        <form class="feedback-form" onsubmit="submitFeedback(event)">
+          <div class="form-group">
+            <label class="form-label-dark">ИМЯ</label>
+            <input class="form-input-dark" type="text" placeholder="Ваше имя" required id="fbName">
+          </div>
+          <div class="form-group">
+            <label class="form-label-dark">ТЕЛЕФОН / EMAIL</label>
+            <input class="form-input-dark" type="text" placeholder="+7 --- --- -- --" required id="fbContact">
+          </div>
+          <div class="form-group">
+            <label class="form-label-dark">ТЕМА</label>
+            <input class="form-input-dark" type="text" placeholder="О чём хотите написать?" id="fbSubject">
+          </div>
+          <div class="form-group">
+            <label class="form-label-dark">СООБЩЕНИЕ</label>
+            <textarea class="form-input-dark" rows="5" placeholder="Ваше сообщение..." required id="fbMessage"></textarea>
+          </div>
+          <div style="display:flex;gap:12px;flex-wrap:wrap">
+            <button type="submit" class="btn-feedback">
+              ▶ ОТПРАВИТЬ
+            </button>
+            <a href="tel:+77473670881" class="btn-feedback-phone">
+              📞 ПОЗВОНИТЬ
+            </a>
+          </div>
+        </form>
+      </div>
+      <div id="feedbackSuccess" style="display:none;padding:40px 0">
+        <div style="font-size:48px;margin-bottom:20px">⬛</div>
+        <div style="font-family:var(--font-mono);font-size:12px;letter-spacing:3px;color:var(--gray-400);line-height:1.9;text-transform:uppercase">Сообщение отправлено.<br>Мы свяжемся с вами в ближайшее время.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════
+   FOOTER
+══════════════════════════════════ -->
+<footer>
+  <div class="footer-logo">TOKYO DRIFT</div>
+  <div class="footer-links">
+    <a href="#about">О ИГРЕ</a>
+    <a href="#characters">ПЕРСОНАЖИ</a>
+    <a href="#story">ИСТОРИЯ</a>
+    <a href="#register">РЕГИСТРАЦИЯ</a>
+  </div>
+  <div class="footer-copy">TOKYO · 1999 · NIGHT CIRCUIT</div>
+</footer>
+
+<!-- ══════════════════════════════════
+   MODAL — REGISTER
+══════════════════════════════════ -->
+<div class="modal-overlay" id="modalRegister">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('modalRegister')">✕</button>
+    <div id="modalRegContent">
+      <div class="modal-tag">РЕГИСТРАЦИЯ</div>
+      <h3 class="modal-title">ВОЙДИ<br>В НОЧЬ</h3>
+      <form class="modal-form" onsubmit="submitModalReg(event)">
+        <div class="form-group">
+          <label class="form-label-dark">ИМЯ ИГРОКА</label>
+          <input class="form-input-dark" type="text" placeholder="Хиро_Токио" required id="mRegName">
+        </div>
+        <div class="form-group">
+          <label class="form-label-dark">EMAIL</label>
+          <input class="form-input-dark" type="email" placeholder="hiro@tokyo.jp" required id="mRegEmail">
+        </div>
+        <div class="form-group">
+          <label class="form-label-dark">ПАРОЛЬ</label>
+          <input class="form-input-dark" type="password" placeholder="••••••••" required id="mRegPass">
+        </div>
+        <div class="modal-actions">
+          <button type="submit" class="btn-primary" style="flex:1">▶ НАЧАТЬ</button>
+          <button type="button" class="btn-secondary" onclick="closeModal('modalRegister')">ОТМЕНА</button>
+        </div>
+      </form>
+    </div>
+    <div class="modal-success" id="modalRegSuccess">
+      <div class="success-icon">⬛</div>
+      <div class="success-text">РЕГИСТРАЦИЯ ЗАВЕРШЕНА.<br>ДОБРО ПОЖАЛОВАТЬ В ТОКИО.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════
+   MODAL — FEEDBACK
+══════════════════════════════════ -->
+<div class="modal-overlay" id="modalFeedback">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('modalFeedback')">✕</button>
+    <div id="modalFbContent">
+      <div class="modal-tag">ОБРАТНАЯ СВЯЗЬ</div>
+      <h3 class="modal-title">НА<br>СВЯЗИ</h3>
+      <form class="modal-form" onsubmit="submitModalFb(event)">
+        <div class="form-group">
+          <label class="form-label-dark">ИМЯ</label>
+          <input class="form-input-dark" type="text" placeholder="Ваше имя" required id="mFbName">
+        </div>
+        <div class="form-group">
+          <label class="form-label-dark">КАК СВЯЗАТЬСЯ</label>
+          <input class="form-input-dark" type="text" placeholder="Телефон или email" required id="mFbContact">
+        </div>
+        <div class="form-group">
+          <label class="form-label-dark">СООБЩЕНИЕ</label>
+          <textarea class="form-input-dark" rows="4" placeholder="Ваше сообщение..." required id="mFbMessage"></textarea>
+        </div>
+        <div class="modal-actions">
+          <button type="submit" class="btn-primary" style="flex:1">▶ ОТПРАВИТЬ</button>
+          <a href="tel:+77473670881" class="btn-secondary" style="text-align:center;line-height:1.2;font-family:var(--font-mono);font-size:11px;letter-spacing:2px;padding:14px 20px;text-decoration:none;display:inline-flex;align-items:center;">📞 ПОЗВОНИТЬ</a>
+        </div>
+      </form>
+    </div>
+    <div class="modal-success" id="modalFbSuccess">
+      <div class="success-icon">⬛</div>
+      <div class="success-text">СООБЩЕНИЕ ОТПРАВЛЕНО.<br>МЫ СВЯЖЕМСЯ С ВАМИ ВСКОРЕ.</div>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+/* ══════════════════════════════════
+   HERO CANVAS — cityscape animation
+══════════════════════════════════ */
+(function(){
+  const cv = document.getElementById('heroCanvas');
+  const ctx = cv.getContext('2d');
+  let W, H, f = 0;
+
+  function resize(){
+    W = cv.width = window.innerWidth;
+    H = cv.height = window.innerHeight;
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  // Buildings
+  const blds = Array.from({length:18}, (_,i) => ({
+    x: i / 18,
+    y: 0.35 + (i%5) * 0.06,
+    w: 0.04 + (i%3) * 0.02,
+    h: 0.25 + (i%7) * 0.06,
+    windows: Array.from({length:20}, (_,j) => ({
+      row: j % 5, col: Math.floor(j/5),
+      on: Math.random() > 0.5,
+      flicker: Math.random() > 0.8
+    }))
+  }));
+
+  // Stars
+  const stars = Array.from({length:80}, (_,i) => ({
+    x: Math.random(), y: Math.random() * 0.4,
+    s: Math.random() > 0.9 ? 1.5 : 0.8,
+    a: 0.2 + Math.random() * 0.5
+  }));
+
+  // Road lines
+  const lines = Array.from({length:12}, (_,i) => ({
+    x: i / 12, speed: 0.003 + Math.random() * 0.004
+  }));
+
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+
+    // Sky
+    const sky = ctx.createLinearGradient(0,0,0,H*0.6);
+    sky.addColorStop(0, '#000000');
+    sky.addColorStop(1, '#0a0a0a');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0,0,W,H*0.6);
+
+    // Stars
+    stars.forEach(s => {
+      ctx.globalAlpha = s.a * (0.7 + Math.sin(f*0.02 + s.x*10)*0.3);
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(s.x*W, s.y*H, s.s, 0, Math.PI*2);
+      ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+
+    // Buildings
+    blds.forEach((b,i) => {
+      const bx = b.x * W;
+      const by = (1-b.y) * H;
+      const bw = b.w * W;
+      const bh = b.h * H;
+
+      ctx.fillStyle = '#0a0a0a';
+      ctx.fillRect(bx, by - bh, bw, bh);
+
+      // Outline
+      ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+      ctx.lineWidth = 0.5;
+      ctx.strokeRect(bx, by - bh, bw, bh);
+
+      // Windows
+      const rows = 6, cols = 3;
+      const ww = bw / cols * 0.5;
+      const wh = bh / rows * 0.35;
+      for(let r = 1; r < rows; r++){
+        for(let c = 0; c < cols; c++){
+          const wx = bx + (c+0.25) * bw/cols;
+          const wy = by - bh + r * bh/rows;
+          const idx = r*cols + c;
+          const wOn = (idx + i) % 3 !== 0;
+          if(wOn){
+            const flick = (idx * i) % 7 === 0 ? Math.sin(f*0.08 + idx)*0.5+0.5 : 1;
+            ctx.globalAlpha = 0.15 * flick;
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(wx, wy, ww, wh);
+          }
+        }
+      }
+      ctx.globalAlpha = 1;
+    });
+
+    // Road surface
+    const road = ctx.createLinearGradient(0, H*0.6, 0, H);
+    road.addColorStop(0, '#0a0a0a');
+    road.addColorStop(1, '#050505');
+    ctx.fillStyle = road;
+    ctx.fillRect(0, H*0.6, W, H*0.4);
+
+    // Road center line
+    lines.forEach(l => {
+      l.x = (l.x + l.speed) % 1.1;
+      const lx = l.x * W;
+      ctx.globalAlpha = 0.12;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([W*0.04, W*0.06]);
+      ctx.beginPath();
+      ctx.moveTo(lx, H*0.65);
+      ctx.lineTo(lx - W*0.04, H);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    });
+    ctx.globalAlpha = 1;
+
+    // Horizon glow
+    ctx.globalAlpha = 0.03;
+    const glow = ctx.createRadialGradient(W/2, H*0.6, 0, W/2, H*0.6, W*0.5);
+    glow.addColorStop(0, '#ffffff');
+    glow.addColorStop(1, 'transparent');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, H*0.5, W, H*0.2);
+    ctx.globalAlpha = 1;
+
+    // Vignette
+    const vig = ctx.createRadialGradient(W/2, H/2, H*0.2, W/2, H/2, W*0.8);
+    vig.addColorStop(0, 'transparent');
+    vig.addColorStop(1, 'rgba(0,0,0,0.7)');
+    ctx.fillStyle = vig;
+    ctx.fillRect(0,0,W,H);
+
+    f++;
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+/* ══════════════════════════════════
+   MOBILE MENU
+══════════════════════════════════ */
+function toggleMobile(){
+  const menu = document.getElementById('mobileMenu');
+  menu.classList.toggle('open');
+  document.body.style.overflow = menu.classList.contains('open') ? 'hidden' : '';
+}
+
+/* ══════════════════════════════════
+   MODALS
+══════════════════════════════════ */
+function openModal(id){
+  document.getElementById(id).classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeModal(id){
+  document.getElementById(id).classList.remove('open');
+  document.body.style.overflow = '';
+}
+function openRegister(){ openModal('modalRegister') }
+function openFeedback(){ openModal('modalFeedback') }
+
+// Close on overlay click
+document.querySelectorAll('.modal-overlay').forEach(ov => {
+  ov.addEventListener('click', e => {
+    if(e.target === ov) closeModal(ov.id);
+  });
+});
+
+/* ══════════════════════════════════
+   TOAST
+══════════════════════════════════ */
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+/* ══════════════════════════════════
+   FORMS
+══════════════════════════════════ */
+function submitRegister(e){
+  e.preventDefault();
+  document.getElementById('regFormWrap').style.display = 'none';
+  document.getElementById('regSuccess').style.display = 'block';
+  showToast('РЕГИСТРАЦИЯ ЗАВЕРШЕНА ✓');
+}
+
+function submitFeedback(e){
+  e.preventDefault();
+  document.getElementById('feedbackFormWrap').style.display = 'none';
+  document.getElementById('feedbackSuccess').style.display = 'block';
+  showToast('СООБЩЕНИЕ ОТПРАВЛЕНО ✓');
+}
+
+function submitModalReg(e){
+  e.preventDefault();
+  document.getElementById('modalRegContent').style.display = 'none';
+  document.getElementById('modalRegSuccess').classList.add('show');
+  showToast('ДОБРО ПОЖАЛОВАТЬ В ТОКИО ✓');
+  setTimeout(() => closeModal('modalRegister'), 2500);
+}
+
+function submitModalFb(e){
+  e.preventDefault();
+  document.getElementById('modalFbContent').style.display = 'none';
+  document.getElementById('modalFbSuccess').classList.add('show');
+  showToast('СООБЩЕНИЕ ОТПРАВЛЕНО ✓');
+  setTimeout(() => closeModal('modalFeedback'), 2500);
+}
+
+/* ══════════════════════════════════
+   SCROLL REVEAL
+══════════════════════════════════ */
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if(e.isIntersecting) e.target.classList.add('visible');
+  });
+}, { threshold: 0.1 });
+
+document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+/* ══════════════════════════════════
+   NAVBAR SCROLL
+══════════════════════════════════ */
+window.addEventListener('scroll', () => {
+  const nav = document.getElementById('navbar');
+  if(window.scrollY > 80){
+    nav.style.background = 'rgba(0,0,0,0.98)';
+  } else {
+    nav.style.background = 'rgba(0,0,0,0.92)';
+  }
+});
+</script>
+</body>
+</html>

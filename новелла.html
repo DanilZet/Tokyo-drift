@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tokyo Drift — Visual Novel Racing</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700;900&family=Share+Tech+Mono&display=swap');
+
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --c0:#0a0a0f;
+  --c1:#12121a;
+  --c2:#1e1e2e;
+  --accent:#e8ff00;
+  --accent2:#ff3c6e;
+  --accent3:#00d4ff;
+  --text:#e8e8f0;
+  --muted:rgba(232,232,240,0.45);
+  --font:'Zen Kaku Gothic New',sans-serif;
+  --mono:'Share Tech Mono',monospace;
+}
+body{background:var(--c0);color:var(--text);font-family:var(--font);overflow:hidden;width:100vw;height:100vh;user-select:none}
+
+/* ────────────── SCREENS ────────────── */
+.screen{position:absolute;inset:0;display:none;flex-direction:column}
+.screen.active{display:flex}
+
+/* ────────────── TITLE ────────────── */
+#s-title{
+  align-items:center;justify-content:center;gap:0;
+  background:var(--c0);
+}
+.title-bg{
+  position:absolute;inset:0;overflow:hidden;
+}
+.title-bg canvas{width:100%;height:100%}
+.title-content{position:relative;z-index:2;text-align:center;padding:2rem}
+.title-kana{font-size:14px;letter-spacing:12px;color:var(--muted);margin-bottom:1rem;font-family:var(--mono)}
+.title-main{
+  font-size:clamp(52px,9vw,110px);
+  font-weight:900;
+  line-height:0.9;
+  color:var(--accent);
+  text-shadow:0 0 60px rgba(232,255,0,0.3);
+  letter-spacing:-2px;
+}
+.title-sub{
+  font-size:clamp(14px,2vw,20px);
+  letter-spacing:8px;
+  color:var(--accent3);
+  margin-top:0.75rem;
+  font-family:var(--mono);
+  text-transform:uppercase;
+}
+.title-divider{
+  width:120px;height:1px;
+  background:linear-gradient(90deg,transparent,var(--accent),transparent);
+  margin:2.5rem auto;
+}
+.btn-start{
+  font-family:var(--mono);
+  font-size:13px;
+  letter-spacing:4px;
+  color:var(--c0);
+  background:var(--accent);
+  border:none;
+  padding:14px 52px;
+  cursor:pointer;
+  text-transform:uppercase;
+  clip-path:polygon(8px 0%,100% 0%,calc(100% - 8px) 100%,0% 100%);
+  transition:all .2s;
+}
+.btn-start:hover{transform:scale(1.04);box-shadow:0 0 40px rgba(232,255,0,0.4)}
+.title-hint{font-size:11px;color:var(--muted);letter-spacing:3px;margin-top:1.5rem;font-family:var(--mono)}
+
+/* ────────────── NOVEL ────────────── */
+#s-novel{background:var(--c0)}
+#novel-bg{position:absolute;inset:0}
+#novel-bg canvas{width:100%;height:100%}
+.novel-overlay{
+  position:absolute;inset:0;
+  background:linear-gradient(180deg,rgba(10,10,15,0) 35%,rgba(10,10,15,0.98) 100%);
+  z-index:1;pointer-events:none;
+}
+/* Scanlines */
+.scanlines{
+  position:absolute;inset:0;z-index:2;pointer-events:none;
+  background:repeating-linear-gradient(0deg,transparent,transparent 3px,rgba(0,0,0,0.07) 3px,rgba(0,0,0,0.07) 4px);
+}
+/* Characters */
+#novel-chars{
+  position:absolute;bottom:32%;left:0;right:0;height:62%;
+  display:flex;align-items:flex-end;justify-content:space-around;
+  z-index:3;pointer-events:none;
+}
+.char-sprite{
+  transition:all .4s ease;
+  filter:drop-shadow(0 12px 30px rgba(0,0,0,0.8));
+}
+.char-sprite.speaking{transform:scale(1.02) translateY(-6px)}
+.char-sprite.silent{filter:brightness(0.35) drop-shadow(0 12px 30px rgba(0,0,0,0.8))}
+/* Dialog box */
+#novel-dialog{
+  position:absolute;bottom:0;left:0;right:0;
+  height:32%;
+  background:rgba(10,10,20,0.96);
+  border-top:1px solid rgba(232,255,0,0.25);
+  z-index:10;
+  padding:0;
+  display:flex;flex-direction:column;
+  cursor:pointer;
+}
+#dialog-speaker{
+  font-family:var(--mono);font-size:12px;letter-spacing:4px;
+  color:var(--accent);padding:14px 28px 0;
+  text-transform:uppercase;
+}
+#dialog-text{
+  font-size:15px;line-height:1.8;color:var(--text);
+  padding:8px 28px 0;flex:1;
+}
+#dialog-continue{
+  font-family:var(--mono);font-size:10px;letter-spacing:3px;
+  color:var(--muted);text-align:right;padding:8px 28px 14px;
+  animation:blink 1.4s ease infinite;
+}
+@keyframes blink{0%,100%{opacity:.3}50%{opacity:1}}
+/* Choices */
+#novel-choices{
+  position:absolute;bottom:32%;left:50%;transform:translateX(-50%);
+  display:none;flex-direction:column;align-items:center;gap:10px;
+  min-width:560px;z-index:15;
+  padding:20px;
+  background:rgba(10,10,20,0.97);
+  border:1px solid rgba(232,255,0,0.15);
+}
+#novel-choices.show{display:flex}
+.choice-label{font-family:var(--mono);font-size:10px;letter-spacing:4px;color:var(--muted);margin-bottom:4px}
+.choice-btn{
+  font-family:var(--font);font-size:14px;
+  color:var(--text);background:rgba(255,255,255,0.03);
+  border:1px solid rgba(255,255,255,0.08);
+  padding:12px 24px;width:100%;text-align:left;cursor:pointer;
+  transition:all .18s;letter-spacing:.3px;
+}
+.choice-btn:hover{
+  background:rgba(232,255,0,0.07);
+  border-color:rgba(232,255,0,0.4);
+  color:var(--accent);
+  transform:translateX(6px);
+}
+.choice-btn::before{content:'›';margin-right:10px;color:var(--accent2);opacity:.7}
+/* Chapter title */
+#chapter-card{
+  position:absolute;inset:0;z-index:20;
+  background:var(--c0);
+  display:none;flex-direction:column;
+  align-items:center;justify-content:center;gap:12px;
+}
+.ch-num{font-family:var(--mono);font-size:11px;letter-spacing:6px;color:var(--accent2)}
+.ch-jp{font-size:clamp(28px,5vw,52px);font-weight:900;color:var(--text);letter-spacing:4px}
+.ch-en{font-family:var(--mono);font-size:13px;letter-spacing:6px;color:var(--muted)}
+/* HUD */
+#novel-hud{
+  position:absolute;top:0;left:0;right:0;
+  display:flex;justify-content:space-between;align-items:flex-start;
+  padding:16px 24px;z-index:12;pointer-events:none;
+}
+.hud-block{display:flex;flex-direction:column;gap:6px}
+.hud-lbl{font-family:var(--mono);font-size:9px;letter-spacing:3px;color:var(--muted)}
+.hud-val{font-family:var(--mono);font-size:14px;color:var(--accent);font-weight:700}
+.stat-row{display:flex;align-items:center;gap:8px}
+.stat-name{font-family:var(--mono);font-size:9px;color:var(--muted);width:36px;letter-spacing:1px}
+.stat-bar{width:60px;height:2px;background:rgba(255,255,255,0.08);border-radius:1px;overflow:hidden}
+.stat-fill{height:100%;border-radius:1px;transition:width .5s}
+
+/* ────────────── ENDING ────────────── */
+#s-ending{
+  align-items:center;justify-content:center;
+  background:var(--c0);text-align:center;padding:40px;
+}
+.end-icon{font-size:56px;margin-bottom:20px}
+.end-type{font-family:var(--mono);font-size:11px;letter-spacing:6px;color:var(--accent2);margin-bottom:8px}
+.end-title{font-size:clamp(24px,4vw,42px);font-weight:900;margin-bottom:16px}
+.end-desc{font-size:14px;color:var(--muted);max-width:480px;line-height:1.9;margin-bottom:32px}
+.btn-restart{
+  font-family:var(--mono);font-size:12px;letter-spacing:4px;
+  color:var(--accent);background:transparent;
+  border:1px solid rgba(232,255,0,0.4);
+  padding:13px 40px;cursor:pointer;
+  transition:all .25s;text-transform:uppercase;
+}
+.btn-restart:hover{background:rgba(232,255,0,0.08);transform:scale(1.03)}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════ TITLE SCREEN ═══════════════ -->
+<div id="s-title" class="screen active">
+  <div class="title-bg"><canvas id="c-title"></canvas></div>
+  <div class="title-content">
+    <div class="title-kana">TOKYO · 1999 · ナイト・ドリフト</div>
+    <div class="title-main">TOKYO<br>DRIFT</div>
+    <div class="title-sub">Night Circuit</div>
+    <div class="title-divider"></div>
+    <button class="btn-start" onclick="startNovel()">▶ НАЧАТЬ</button>
+    <div class="title-hint">Visual Novel × Racing Game</div>
+  </div>
+</div>
+
+<!-- ═══════════════ NOVEL SCREEN ═══════════════ -->
+<div id="s-novel" class="screen">
+  <div id="novel-bg"><canvas id="c-novel"></canvas></div>
+  <div class="novel-overlay"></div>
+  <div class="scanlines"></div>
+  <div id="novel-hud">
+    <div class="hud-block">
+      <div class="hud-lbl">РЕПУТАЦИЯ</div>
+      <div class="hud-val" id="h-rep">0</div>
+    </div>
+    <div class="hud-block" style="text-align:center">
+      <div id="h-chapter" style="font-family:var(--mono);font-size:11px;letter-spacing:3px;color:var(--muted)">ГЛАВА 1</div>
+      <div style="font-family:var(--mono);font-size:9px;color:rgba(232,255,0,0.35);margin-top:3px">TOKYO · 1999</div>
+    </div>
+    <div class="hud-block" style="align-items:flex-end">
+      <div class="hud-lbl">СВЯЗИ</div>
+      <div class="stat-row"><span class="stat-name">РЕЙКО</span><div class="stat-bar"><div class="stat-fill" id="sf-reiko" style="background:var(--accent2)"></div></div></div>
+      <div class="stat-row"><span class="stat-name">КЕН</span><div class="stat-bar"><div class="stat-fill" id="sf-ken" style="background:var(--accent3)"></div></div></div>
+      <div class="stat-row"><span class="stat-name">ТАКЭСИ</span><div class="stat-bar"><div class="stat-fill" id="sf-takeshi" style="background:#aa66ff"></div></div></div>
+    </div>
+  </div>
+  <div id="novel-chars"></div>
+  <div id="novel-dialog" onclick="dialogClick()">
+    <div id="dialog-speaker">▸ ПОВЕСТВОВАТЕЛЬ</div>
+    <div id="dialog-text"></div>
+    <div id="dialog-continue">[ НАЖМИТЕ ДЛЯ ПРОДОЛЖЕНИЯ ]</div>
+  </div>
+  <div id="novel-choices">
+    <div class="choice-label">── ВЫБОР ──</div>
+  </div>
+  <div id="chapter-card">
+    <div class="ch-num" id="cc-num">ГЛАВА 1</div>
+    <div class="ch-jp" id="cc-jp">東京</div>
+    <div class="ch-en" id="cc-en">ТОКИО</div>
+  </div>
+</div>
+
+      <div class="race-val" id="r-speed">0</div>
+    </div>
+    <div class="race-stat" style="text-align:center">
+      <div class="race-lbl">КРУГ</div>
+      <div class="race-val" id="r-lap">1 / 3</div>
+    </div>
+    <div class="race-stat" style="text-align:right">
+      <div class="race-lbl">ПОЗИЦИЯ</div>
+      <div class="race-val" id="r-pos">2-е</div>
+    </div>
+  </div>
+  <div id="race-msg"><div class="race-msg-text" id="race-msg-text"></div></div>
+  <div id="race-progress">
+    <div class="prog-row">
+      <div class="prog-lbl">ВЫ</div>
+      <div class="prog-track"><div class="prog-fill" id="fill-player" style="width:0%"></div></div>
+    </div>
+    <div class="prog-row">
+      <div class="prog-lbl">ТАКЭСИ</div>
+      <div class="prog-track"><div class="prog-fill" id="fill-rival" style="width:0%"></div></div>
+    </div>
+  </div>
+  <div id="race-controls">
+    <button class="race-btn" onmousedown="holdKey('left')" onmouseup="releaseKey('left')" ontouchstart="holdKey('left')" ontouchend="releaseKey('left')"><span>◀</span>ВЛЕВО</button>
+    <button class="race-btn" onmousedown="holdKey('gas')" onmouseup="releaseKey('gas')" ontouchstart="holdKey('gas')" ontouchend="releaseKey('gas')"><span>▲</span>ГАЗ</button>
+    <button class="race-btn" onclick="doDrift()"><span>↻</span>ДРИФТ</button>
+    <button class="race-btn" onmousedown="holdKey('right')" onmouseup="releaseKey('right')" ontouchstart="holdKey('right')" ontouchend="releaseKey('right')"><span>▶</span>ВПРАВО</button>
+  </div>
+</div>
+
+<!-- ═══════════════ ENDING SCREEN ═══════════════ -->
+<div id="s-ending" class="screen">
+  <div class="end-icon" id="end-icon">🏆</div>
+  <div class="end-type" id="end-type">КОНЦОВКА</div>
+  <div class="end-title" id="end-title">Легенда Токио</div>
+  <div class="end-desc" id="end-desc">...</div>
+  <button class="btn-restart" onclick="restartGame()">↺ ИГРАТЬ СНОВА</button>
+</div>
+
+<script>
+/* ═══════════════════════════════════════════════
+   UTILITY
+═══════════════════════════════════════════════ */
+function show(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+/* ═══════════════════════════════════════════════
+   TITLE BACKGROUND — animated city
+═══════════════════════════════════════════════ */
+(function(){
+  const cv=document.getElementById('c-title');
+  const ctx=cv.getContext('2d');
+  let f=0;
+  function resize(){cv.width=window.innerWidth;cv.height=window.innerHeight}
+  resize();window.addEventListener('resize',resize);
+  const stars=Array.from({length:120},(_,i)=>({
+    x:(i*137.508)%1,y:(i*97.3)%0.55,
+    s:i%7===0?2:1,a:0.3+Math.sin(i)*0.25
+  }));
+  const blds=[
+    {x:0,y:.45,w:.07,h:.3,n:'#ff0066'},{x:.07,y:.5,w:.05,h:.25,n:'#00d4ff'},
+    {x:.12,y:.4,w:.09,h:.35,n:'#ff9900'},{x:.21,y:.48,w:.06,h:.27,n:'#cc00ff'},
+    {x:.27,y:.38,w:.1,h:.37,n:'#ff0066'},{x:.37,y:.44,w:.07,h:.31,n:'#00ff88'},
+    {x:.44,y:.36,w:.09,h:.39,n:'#00d4ff'},{x:.53,y:.42,w:.08,h:.33,n:'#ff0066'},
+    {x:.61,y:.38,w:.1,h:.37,n:'#e8ff00'},{x:.71,y:.44,w:.07,h:.31,n:'#ff0066'},
+    {x:.78,y:.4,w:.09,h:.35,n:'#00d4ff'},{x:.87,y:.46,w:.13,h:.29,n:'#ff9900'},
+  ];
+  function draw(){
+    const W=cv.width,H=cv.height;
+    ctx.fillStyle='#0a0a0f';ctx.fillRect(0,0,W,H);
+    // sky gradient
+    const sky=ctx.createLinearGradient(0,0,0,H*.5);
+    sky.addColorStop(0,'#000008');sky.addColorStop(1,'#0a001a');
+    ctx.fillStyle=sky;ctx.fillRect(0,0,W,H*.55);
+    // stars
+    stars.forEach(s=>{
+      const a=s.a+Math.sin(f*.03+s.x*10)*.2;
+      ctx.beginPath();ctx.arc(s.x*W,s.y*H,s.s,0,Math.PI*2);
+      ctx.fillStyle=`rgba(255,255,240,${a})`;ctx.fill();
+    });
+    // buildings
+    blds.forEach(b=>{
+      ctx.fillStyle='#080614';
+      ctx.fillRect(b.x*W,b.y*H,b.w*W,b.h*H);
+      // windows
+      const rows=8,cols=3;
+      const ww=(b.w*W-6)/cols,wh=(b.h*H-8)/rows;
+      for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+        const lit=Math.sin(f*.015+r*1.5+c*2.3+b.x*12)>-.25;
+        if(!lit)continue;
+        ctx.fillStyle=`rgba(255,220,130,${.25+Math.sin(f*.02+r+c)*.12})`;
+        ctx.fillRect(b.x*W+3+c*ww+1,b.y*H+5+r*wh+1,ww-2,wh-2);
+      }
+      // neon sign
+      const fl=Math.sin(f*.1+b.x*15)>-.7;
+      if(fl){
+        ctx.save();ctx.shadowColor=b.n;ctx.shadowBlur=12;
+        ctx.fillStyle=b.n;ctx.fillRect(b.x*W+3,b.y*H+5,b.w*W-6,4);
+        ctx.restore();
+      }
+    });
+    // road
+    const road=ctx.createLinearGradient(0,H*.73,0,H);
+    road.addColorStop(0,'#060610');road.addColorStop(1,'#0c0c18');
+    ctx.fillStyle=road;ctx.fillRect(0,H*.73,W,H*.27);
+    // rain
+    ctx.save();ctx.strokeStyle='rgba(150,200,255,0.15)';ctx.lineWidth=1;
+    for(let i=0;i<40;i++){
+      const rx=(i*73.7+f*1.5)%W;
+      const ry=((i*137.5+f*3.5))%(H*.7);
+      ctx.beginPath();ctx.moveTo(rx,ry);ctx.lineTo(rx-4,ry+18);ctx.stroke();
+    }
+    ctx.restore();
+    // neon reflections on road
+    blds.forEach(b=>{
+      const a=.08+Math.sin(f*.04+b.x*7)*.04;
+      ctx.save();ctx.globalAlpha=a;ctx.fillStyle=b.n;
+      ctx.fillRect(b.x*W,H*.74,b.w*W,H*.06);ctx.restore();
+    });
+    f++;requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+/* ═══════════════════════════════════════════════
+   CHARACTER SVGs
+═══════════════════════════════════════════════ */
+const CHARS={
+  /* ── РЕЙКО — розовые волосы, механик ── */
+  reiko:`<svg width="170" height="360" viewBox="0 0 170 360" xmlns="http://www.w3.org/2000/svg">
+    <ellipse cx="85" cy="85" rx="48" ry="54" fill="#cc2266"/>
+    <path d="M37 95 Q18 165 22 240 Q28 200 38 170 Q40 130 40 105" fill="#bb1a55"/>
+    <path d="M133 95 Q152 165 148 240 Q142 200 132 170 Q130 130 130 105" fill="#bb1a55"/>
+    <path d="M115 80 Q148 95 152 145 Q155 180 140 205 Q128 175 124 145 Q122 112 115 92" fill="#cc2266"/>
+    <rect x="72" y="132" width="26" height="28" rx="5" fill="#f5d0b8"/>
+    <path d="M28 188 Q44 156 85 148 Q126 156 142 188 L152 348 L18 348 Z" fill="#2a2a4a"/>
+    <path d="M85 148 L85 220" stroke="#ff4400" stroke-width="2" fill="none" opacity=".5"/>
+    <rect x="32" y="196" width="28" height="18" rx="3" fill="#1e1e38"/>
+    <rect x="110" y="196" width="28" height="18" rx="3" fill="#1e1e38"/>
+    <path d="M62 152 L85 170 L108 152" fill="none" stroke="#e8ff00" stroke-width="2.5"/>
+    <path d="M28 188 Q12 214 14 262 L32 256 Q30 220 42 200" fill="#2a2a4a"/>
+    <path d="M142 188 Q158 214 156 262 L138 256 Q140 220 128 200" fill="#2a2a4a"/>
+    <ellipse cx="16" cy="270" rx="13" ry="15" fill="#f5d0b8"/>
+    <ellipse cx="154" cy="270" rx="13" ry="15" fill="#f5d0b8"/>
+    <rect x="12" y="256" width="18" height="8" rx="3" fill="#888" transform="rotate(-15,16,268)"/>
+    <ellipse cx="85" cy="88" rx="44" ry="50" fill="#f5d0b8"/>
+    <path d="M41 72 Q44 42 58 34 Q72 28 85 30 Q98 28 112 34 Q126 42 129 72 Q118 56 85 54 Q52 56 41 72" fill="#cc2266"/>
+    <path d="M41 78 Q38 90 40 104 Q38 92 38 80" fill="#cc2266" stroke="#cc2266" stroke-width="13" stroke-linecap="round"/>
+    <path d="M58 34 Q56 56 55 72" fill="#cc2266" stroke="#cc2266" stroke-width="10" stroke-linecap="round"/>
+    <path d="M74 30 Q73 52 73 66" fill="#cc2266" stroke="#cc2266" stroke-width="7" stroke-linecap="round"/>
+    <path d="M62 42 Q58 30 66 24 Q74 18 72 34" fill="#cc2266"/>
+    <path d="M56 46 Q48 28 60 20" fill="none" stroke="#dd3377" stroke-width="4" stroke-linecap="round" opacity=".6"/>
+    <ellipse cx="68" cy="92" rx="14" ry="16" fill="#0a0418"/>
+    <ellipse cx="102" cy="92" rx="14" ry="16" fill="#0a0418"/>
+    <ellipse cx="68" cy="92" rx="12" ry="14" fill="#cc44ff"/>
+    <ellipse cx="102" cy="92" rx="12" ry="14" fill="#cc44ff"/>
+    <ellipse cx="68" cy="93" rx="7.5" ry="9" fill="#8800cc"/>
+    <ellipse cx="102" cy="93" rx="7.5" ry="9" fill="#8800cc"/>
+    <circle cx="62" cy="86" r="5" fill="#fff"/>
+    <circle cx="75" cy="98" r="2.5" fill="#fff" opacity=".65"/>
+    <circle cx="96" cy="86" r="5" fill="#fff"/>
+    <circle cx="109" cy="98" r="2.5" fill="#fff" opacity=".65"/>
+    <path d="M54 84 Q68 77 82 84" fill="none" stroke="#05020c" stroke-width="2.8"/>
+    <path d="M88 84 Q102 77 116 84" fill="none" stroke="#05020c" stroke-width="2.8"/>
+    <path d="M55 105 Q68 112 82 106" fill="none" stroke="#05020c" stroke-width="2.5"/>
+    <path d="M88 106 Q102 112 115 105" fill="none" stroke="#05020c" stroke-width="2.5"/>
+    <path d="M54 84 L49 76 M60 80 L56 72 M66 78 L64 70" stroke="#05020c" stroke-width="2" fill="none"/>
+    <path d="M116 84 L121 76 M110 80 L114 72 M104 78 L106 70" stroke="#05020c" stroke-width="2" fill="none"/>
+    <path d="M53 72 Q68 65 82 72" fill="none" stroke="#882244" stroke-width="3" stroke-linecap="round"/>
+    <path d="M88 72 Q102 65 117 72" fill="none" stroke="#882244" stroke-width="3" stroke-linecap="round"/>
+    <path d="M82 112 Q85 117 88 112" fill="none" stroke="#d4a888" stroke-width="1.8"/>
+    <path d="M72 128 Q85 138 98 128" fill="none" stroke="#cc3366" stroke-width="2.8" stroke-linecap="round"/>
+    <ellipse cx="54" cy="108" rx="14" ry="7" fill="#ff88aa" opacity=".38"/>
+    <ellipse cx="116" cy="108" rx="14" ry="7" fill="#ff88aa" opacity=".38"/>
+  </svg>`,
+
+  /* ── КЕН — белые волосы, гонщик ── */
+  ken:`<svg width="170" height="360" viewBox="0 0 170 360" xmlns="http://www.w3.org/2000/svg">
+    <ellipse cx="85" cy="82" rx="44" ry="50" fill="#e8e8f0"/>
+    <path d="M41 72 Q44 38 58 28 Q72 20 85 22 Q98 20 112 28 Q126 38 129 72 Q118 52 85 50 Q52 52 41 72" fill="#c8c8d8"/>
+    <path d="M41 78 Q36 92 38 108" fill="#c8c8d8" stroke="#c8c8d8" stroke-width="13" stroke-linecap="round"/>
+    <path d="M58 28 Q55 52 54 70" stroke="#c8c8d8" stroke-width="10" stroke-linecap="round" fill="none"/>
+    <path d="M74 22 Q73 46 73 64" stroke="#c8c8d8" stroke-width="7" stroke-linecap="round" fill="none"/>
+    <path d="M95 22 Q96 46 96 64" stroke="#c8c8d8" stroke-width="6" stroke-linecap="round" fill="none"/>
+    <path d="M54 28 Q44 14 56 8 Q66 4 64 24" fill="#c8c8d8"/>
+    <path d="M72 22 Q66 8 78 6 Q90 4 88 22" fill="#c8c8d8"/>
+    <rect x="72" y="128" width="26" height="26" rx="4" fill="#e8c8a0"/>
+    <path d="M24 182 Q40 152 85 144 Q130 152 146 182 L154 350 L16 350 Z" fill="#181830"/>
+    <rect x="78" y="144" width="14" height="160" fill="#00d4ff" opacity=".3"/>
+    <path d="M60 148 L85 168 L110 148" fill="none" stroke="#00d4ff" stroke-width="2.5"/>
+    <circle cx="85" cy="200" r="14" fill="none" stroke="#00d4ff" stroke-width="1.5" opacity=".7"/>
+    <text x="85" y="205" font-family="monospace" font-size="9" fill="#00d4ff" text-anchor="middle" opacity=".8">首都</text>
+    <path d="M24 182 Q6 210 8 264 L28 258 Q26 218 38 198" fill="#181830"/>
+    <path d="M146 182 Q164 210 162 264 L142 258 Q144 218 132 198" fill="#181830"/>
+    <ellipse cx="10" cy="272" rx="14" ry="16" fill="#e8c8a0"/>
+    <ellipse cx="160" cy="272" rx="14" ry="16" fill="#e8c8a0"/>
+    <ellipse cx="85" cy="86" rx="42" ry="46" fill="#e8c8a0"/>
+    <ellipse cx="67" cy="90" rx="14" ry="13" fill="#040415"/>
+    <ellipse cx="103" cy="90" rx="14" ry="13" fill="#040415"/>
+    <ellipse cx="67" cy="90" rx="12" ry="11" fill="#1a88ff"/>
+    <ellipse cx="103" cy="90" rx="12" ry="11" fill="#1a88ff"/>
+    <ellipse cx="67" cy="91" rx="7" ry="6.5" fill="#0044cc"/>
+    <ellipse cx="103" cy="91" rx="7" ry="6.5" fill="#0044cc"/>
+    <circle cx="61" cy="84" r="4.5" fill="#fff"/>
+    <circle cx="73" cy="96" r="2" fill="#fff" opacity=".6"/>
+    <circle cx="97" cy="84" r="4.5" fill="#fff"/>
+    <circle cx="109" cy="96" r="2" fill="#fff" opacity=".6"/>
+    <path d="M53 83 Q67 77 81 83" fill="none" stroke="#020010" stroke-width="2.8"/>
+    <path d="M89 83 Q103 77 117 83" fill="none" stroke="#020010" stroke-width="2.8"/>
+    <path d="M53 101 Q67 107 81 102" fill="none" stroke="#020010" stroke-width="2.5"/>
+    <path d="M89 102 Q103 107 117 101" fill="none" stroke="#020010" stroke-width="2.5"/>
+    <path d="M53 83 L48 75 M58 79 L54 71" stroke="#020010" stroke-width="2" fill="none"/>
+    <path d="M117 83 L122 75 M112 79 L116 71" stroke="#020010" stroke-width="2" fill="none"/>
+    <path d="M52 71 Q67 64 82 71" fill="none" stroke="#888898" stroke-width="3" stroke-linecap="round"/>
+    <path d="M88 71 Q103 64 118 71" fill="none" stroke="#888898" stroke-width="3" stroke-linecap="round"/>
+    <path d="M83 108 Q85 114 87 108" fill="none" stroke="#c89870" stroke-width="1.5"/>
+    <path d="M72 124 Q85 130 98 124" fill="none" stroke="#b06040" stroke-width="2.5" stroke-linecap="round"/>
+    <path d="M93 110 L96 116" stroke="#c89870" stroke-width="1.2" opacity=".5"/>
+  </svg>`,
+
+  /* ── ТАКЭСИ — антагонист, чёрные волосы ── */
+  takeshi:`<svg width="170" height="360" viewBox="0 0 170 360" xmlns="http://www.w3.org/2000/svg">
+    <ellipse cx="85" cy="78" rx="46" ry="52" fill="#0a080e"/>
+    <path d="M39 70 Q36 32 52 22 Q68 14 85 16 Q102 14 118 22 Q134 32 131 70" fill="#0a080e"/>
+    <path d="M39 76 Q34 90 36 106" fill="#0a080e" stroke="#0a080e" stroke-width="14" stroke-linecap="round"/>
+    <path d="M52 22 Q48 48 46 68" stroke="#0a080e" stroke-width="11" stroke-linecap="round" fill="none"/>
+    <path d="M70 16 Q68 42 68 60" stroke="#0a080e" stroke-width="8" stroke-linecap="round" fill="none"/>
+    <path d="M52 22 Q38 6 54 2 Q66 -2 64 20" fill="#0a080e"/>
+    <path d="M72 16 Q62 2 76 0 Q90 -2 88 18" fill="#0a080e"/>
+    <path d="M94 14 Q88 0 102 2 Q116 4 110 20" fill="#100a14"/>
+    <rect x="72" y="124" width="26" height="26" rx="3" fill="#d4924a"/>
+    <path d="M22 178 Q38 148 85 140 Q132 148 148 178 L156 350 L14 350 Z" fill="#1a0808"/>
+    <rect x="14" y="178" width="142" height="7" fill="#cc0022" opacity=".6"/>
+    <rect x="14" y="214" width="142" height="4" fill="#cc0022" opacity=".3"/>
+    <rect x="55" y="188" width="60" height="36" rx="4" fill="#110404"/>
+    <text x="85" y="200" font-family="monospace" font-size="8" fill="#cc2200" text-anchor="middle">BLACK</text>
+    <text x="85" y="213" font-family="monospace" font-size="8" fill="#cc2200" text-anchor="middle">VIPER</text>
+    <path d="M22 178 Q4 205 6 256 L26 250 Q24 212 36 192" fill="#1a0808"/>
+    <path d="M148 178 Q166 205 164 256 L144 250 Q146 212 134 192" fill="#1a0808"/>
+    <ellipse cx="8" cy="264" rx="14" ry="16" fill="#d4924a"/>
+    <ellipse cx="162" cy="264" rx="14" ry="16" fill="#d4924a"/>
+    <ellipse cx="85" cy="82" rx="44" ry="48" fill="#d4924a"/>
+    <ellipse cx="67" cy="86" rx="14" ry="12" fill="#040208"/>
+    <ellipse cx="103" cy="86" rx="14" ry="12" fill="#040208"/>
+    <ellipse cx="67" cy="86" rx="12" ry="10" fill="#cc2200"/>
+    <ellipse cx="103" cy="86" rx="12" ry="10" fill="#cc2200"/>
+    <ellipse cx="67" cy="87" rx="7" ry="6" fill="#880800"/>
+    <ellipse cx="103" cy="87" rx="7" ry="6" fill="#880800"/>
+    <circle cx="61" cy="80" r="4" fill="#fff"/>
+    <circle cx="73" cy="92" r="2" fill="#fff" opacity=".5"/>
+    <circle cx="97" cy="80" r="4" fill="#fff"/>
+    <circle cx="109" cy="92" r="2" fill="#fff" opacity=".5"/>
+    <path d="M52 79 Q67 72 82 79" fill="none" stroke="#020008" stroke-width="3"/>
+    <path d="M88 79 Q103 72 118 79" fill="none" stroke="#020008" stroke-width="3"/>
+    <path d="M53 99 Q67 105 82 100" fill="none" stroke="#020008" stroke-width="2.5"/>
+    <path d="M88 100 Q103 105 117 99" fill="none" stroke="#020008" stroke-width="2.5"/>
+    <path d="M52 79 L46 70 M57 75 L52 66" stroke="#020008" stroke-width="2.5" fill="none"/>
+    <path d="M118 79 L124 70 M113 75 L118 66" stroke="#020008" stroke-width="2.5" fill="none"/>
+    <rect x="50" y="68" width="34" height="5" rx="2.5" fill="#0a080e"/>
+    <rect x="86" y="68" width="34" height="5" rx="2.5" fill="#0a080e"/>
+    <path d="M99 80 L103 86" stroke="#b07840" stroke-width="1.5" opacity=".6"/>
+    <path d="M82 114 Q85 120 88 114" fill="none" stroke="#b07840" stroke-width="1.8"/>
+    <path d="M70 128 Q85 135 100 126" fill="none" stroke="#882200" stroke-width="3" stroke-linecap="round"/>
+  </svg>`
+};
+
+/* ═══════════════════════════════════════════════
+   NOVEL BACKGROUND CANVAS
+═══════════════════════════════════════════════ */
+let novelBg='city';let nbf=0;
+const ncv=document.getElementById('c-novel');
+const nctx=ncv.getContext('2d');
+function resizeNovelCanvas(){ncv.width=window.innerWidth;ncv.height=window.innerHeight}
+resizeNovelCanvas();window.addEventListener('resize',resizeNovelCanvas);
+
+const nblds=[
+  {x:0,y:.4,w:.08,h:.35,c:'#060414',n:'#ff0066'},{x:.08,y:.46,w:.06,h:.29,c:'#050312',n:'#00d4ff'},
+  {x:.14,y:.38,w:.09,h:.37,c:'#070318',n:'#ff9900'},{x:.23,y:.44,w:.07,h:.31,c:'#060314',n:'#cc00ff'},
+  {x:.3,y:.36,w:.1,h:.39,c:'#080420',n:'#ff0066'},{x:.4,y:.42,w:.07,h:.33,c:'#060318',n:'#00ff88'},
+  {x:.47,y:.34,w:.09,h:.41,c:'#0a0420',n:'#00d4ff'},{x:.56,y:.4,w:.08,h:.35,c:'#070318',n:'#e8ff00'},
+  {x:.64,y:.36,w:.1,h:.39,c:'#090420',n:'#ff0066'},{x:.74,y:.42,w:.07,h:.33,c:'#060318',n:'#00d4ff'},
+  {x:.81,y:.38,w:.09,h:.37,c:'#080320',n:'#ff9900'},{x:.9,y:.44,w:.1,h:.31,c:'#060314',n:'#cc00ff'},
+];
+const nstars=Array.from({length:80},(_,i)=>({x:(i*137.5)%1,y:(i*73.7)%0.42,s:i%5===0?1.5:.7,a:.3+Math.sin(i)*.2}));
+
+function drawNovelCity(){
+  const W=ncv.width,H=ncv.height;
+  const sky=nctx.createLinearGradient(0,0,0,H*.55);
+  sky.addColorStop(0,'#000008');sky.addColorStop(1,'#080015');
+  nctx.fillStyle=sky;nctx.fillRect(0,0,W,H);
+  nstars.forEach(s=>{
+    nctx.beginPath();nctx.arc(s.x*W,s.y*H,s.s,0,Math.PI*2);
+    nctx.fillStyle=`rgba(255,255,240,${s.a+Math.sin(nbf*.03+s.x*8)*.15})`;nctx.fill();
+  });
+  nblds.forEach(b=>{
+    nctx.fillStyle=b.c;nctx.fillRect(b.x*W,b.y*H,b.w*W,b.h*H);
+    const rows=8,cols=3,ww=(b.w*W-6)/cols,wh=(b.h*H-8)/rows;
+    for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+      if(Math.sin(nbf*.012+r*1.6+c*2.4+b.x*12)<=-.3)continue;
+      nctx.fillStyle=`rgba(255,215,120,${.22+Math.sin(nbf*.018+r+c)*.1})`;
+      nctx.fillRect(b.x*W+3+c*ww+1,b.y*H+5+r*wh+1,ww-2,wh-2);
+    }
+    if(Math.sin(nbf*.08+b.x*18)>-.8){
+      nctx.save();nctx.shadowColor=b.n;nctx.shadowBlur=10;
+      nctx.fillStyle=b.n;nctx.fillRect(b.x*W+3,b.y*H+5,b.w*W-6,4);nctx.restore();
+    }
+  });
+  const road=nctx.createLinearGradient(0,H*.72,0,H);
+  road.addColorStop(0,'#060610');road.addColorStop(1,'#0d0d1a');
+  nctx.fillStyle=road;nctx.fillRect(0,H*.72,W,H*.28);
+  nctx.save();nctx.strokeStyle='rgba(232,255,0,.25)';nctx.setLineDash([28,38]);nctx.lineWidth=2;
+  [-0.18,0,0.18].forEach(o=>{
+    nctx.beginPath();nctx.moveTo(W*(.5+o*.25),H*.72);nctx.lineTo(W*(.5+o*3),H*1.1);nctx.stroke();
+  });nctx.restore();
+  nblds.forEach(b=>{
+    const a=.1+Math.sin(nbf*.04+b.x*7)*.04;
+    nctx.save();nctx.globalAlpha=a;nctx.fillStyle=b.n;
+    nctx.fillRect(b.x*W,H*.73,b.w*W,H*.05);nctx.restore();
+  });
+  // rain
+  nctx.save();nctx.strokeStyle='rgba(140,190,255,.12)';nctx.lineWidth=1;
+  for(let i=0;i<30;i++){
+    const rx=(i*83.7+nbf*2)%W;const ry=(i*137+nbf*4)%(H*.7);
+    nctx.beginPath();nctx.moveTo(rx,ry);nctx.lineTo(rx-3,ry+14);nctx.stroke();
+  }nctx.restore();
+}
+function drawNovelGarage(){
+  const W=ncv.width,H=ncv.height;
+  const bg=nctx.createLinearGradient(0,0,0,H);
+  bg.addColorStop(0,'#090600');bg.addColorStop(.5,'#150b00');bg.addColorStop(1,'#0c0800');
+  nctx.fillStyle=bg;nctx.fillRect(0,0,W,H);
+  const lamp=nctx.createRadialGradient(W*.5,H*.08,5,W*.5,H*.08,H*.65);
+  lamp.addColorStop(0,'rgba(255,175,40,.14)');lamp.addColorStop(1,'rgba(0,0,0,0)');
+  nctx.fillStyle=lamp;nctx.fillRect(0,0,W,H);
+  nctx.fillStyle='#0c0900';nctx.fillRect(0,H*.7,W,H*.3);
+  nctx.save();nctx.strokeStyle='rgba(255,140,0,.07)';nctx.lineWidth=1;
+  for(let i=0;i<8;i++){nctx.beginPath();nctx.moveTo(i*W/7,H*.7);nctx.lineTo(i*W/7,H);nctx.stroke();}
+  nctx.restore();
+  // car silhouette AE86
+  nctx.fillStyle='#0c0c20';
+  nctx.beginPath();
+  nctx.moveTo(W*.06,H*.72);nctx.lineTo(W*.08,H*.64);nctx.lineTo(W*.18,H*.58);
+  nctx.lineTo(W*.34,H*.56);nctx.lineTo(W*.42,H*.61);nctx.lineTo(W*.48,H*.72);
+  nctx.fill();
+  [W*.13,W*.41].forEach(cx=>{nctx.beginPath();nctx.arc(cx,H*.73,H*.045,0,Math.PI*2);nctx.fillStyle='#07070f';nctx.fill();});
+  nctx.beginPath();nctx.moveTo(W*.19,H*.61);nctx.lineTo(W*.33,H*.58);nctx.lineTo(W*.38,H*.64);nctx.lineTo(W*.2,H*.66);
+  nctx.fillStyle='rgba(0,40,80,.5)';nctx.fill();
+  nctx.fillStyle='#181000';nctx.fillRect(W*.65,H*.28,W*.32,H*.06);
+  nctx.fillStyle='#222010';nctx.fillRect(W*.65,H*.48,W*.32,H*.06);
+}
+function drawNovelMountain(){
+  const W=ncv.width,H=ncv.height;
+  const sky=nctx.createLinearGradient(0,0,0,H*.5);
+  sky.addColorStop(0,'#000005');sky.addColorStop(1,'#020012');
+  nctx.fillStyle=sky;nctx.fillRect(0,0,W,H*.5);
+  nstars.forEach(s=>{
+    nctx.beginPath();nctx.arc(s.x*W,s.y*H,s.s,0,Math.PI*2);
+    nctx.fillStyle=`rgba(255,255,255,${s.a+Math.sin(nbf*.04+s.x*8)*.2})`;nctx.fill();
+  });
+  [[.24,'#050016'],[.34,'#080022'],[.44,'#0b002e']].forEach(([p,c])=>{
+    nctx.beginPath();nctx.moveTo(0,H*.55);nctx.lineTo(W*.35,H*p);nctx.lineTo(W*.65,H*p);nctx.lineTo(W,H*.55);nctx.lineTo(W,H);nctx.lineTo(0,H);
+    nctx.fillStyle=c;nctx.fill();
+  });
+  nctx.save();nctx.strokeStyle='#181818';nctx.lineWidth=W*.09;
+  nctx.beginPath();nctx.moveTo(0,H*.9);nctx.bezierCurveTo(W*.3,H*.75,W*.5,H*.85,W*.7,H*.65);nctx.bezierCurveTo(W*.85,H*.5,W,H*.6,W,H*.55);nctx.stroke();
+  nctx.restore();
+}
+
+const bgDrawers={'city':drawNovelCity,'garage':drawNovelGarage,'mountain':drawNovelMountain};
+function animateNovelBg(){
+  nctx.clearRect(0,0,ncv.width,ncv.height);
+  (bgDrawers[novelBg]||drawNovelCity)();
+  nbf++;requestAnimationFrame(animateNovelBg);
+}
+animateNovelBg();
+
+/* ═══════════════════════════════════════════════
+   GAME STATE
+═══════════════════════════════════════════════ */
+const G={rep:10,reiko:20,ken:20,takeshi:10,chapter:1,raceWins:0,choices:{}};
+let scriptPtr=0,curScript=[],typeTimer=null,typing=false,fullTxt='',dispTxt='';
+
+function updateHUD(){
+  document.getElementById('h-rep').textContent=G.rep;
+  document.getElementById('h-chapter').textContent='ГЛАВА '+G.chapter;
+  document.getElementById('sf-reiko').style.width=Math.min(G.reiko,100)+'%';
+  document.getElementById('sf-ken').style.width=Math.min(G.ken,100)+'%';
+  document.getElementById('sf-takeshi').style.width=Math.min(G.takeshi,100)+'%';
+}
+
+/* ═══════════════════════════════════════════════
+   NOVEL ENGINE
+═══════════════════════════════════════════════ */
+function setScene(bg,chars){
+  if(bg)novelBg=bg;
+  if(chars!==undefined)showChars(chars);
+}
+
+function showChars(ids){
+  const cont=document.getElementById('novel-chars');
+  cont.innerHTML='';
+  ids.forEach((id,i)=>{
+    if(!CHARS[id])return;
+    const d=document.createElement('div');
+    d.id='char-'+id;d.innerHTML=CHARS[id];
+    d.style.cssText=`flex:1;display:flex;align-items:flex-end;justify-content:${i===0?'flex-start':i===ids.length-1?'flex-end':'center'};padding:0 3vw;`;
+    const svg=d.querySelector('svg');
+    if(svg)svg.style.cssText='height:100%;width:auto;max-height:62vh;';
+    d.className='char-sprite';
+    cont.appendChild(d);
+  });
+}
+
+function setSpeaking(id){
+  document.querySelectorAll('.char-sprite').forEach(el=>{
+    el.classList.remove('speaking','silent');
+    if(id&&el.id==='char-'+id)el.classList.add('speaking');
+    else if(id)el.classList.add('silent');
+  });
+}
+
+function typeText(txt,cb){
+  clearTimeout(typeTimer);typing=true;dispTxt='';fullTxt=txt;
+  const el=document.getElementById('dialog-text');
+  let i=0;
+  function tick(){
+    if(i<txt.length){dispTxt+=txt[i++];el.textContent=dispTxt;typeTimer=setTimeout(tick,18);}
+    else{typing=false;if(cb)cb();}
+  }
+  tick();
+}
+
+function showDialog(speaker,text,charId){
+  document.getElementById('novel-dialog').style.display='flex';
+  document.getElementById('novel-choices').classList.remove('show');
+  document.getElementById('dialog-speaker').textContent='▸ '+(speaker||'ПОВЕСТВОВАТЕЛЬ');
+  setSpeaking(charId||null);
+  typeText(text);
+}
+
+function dialogClick(){
+  if(typing){clearTimeout(typeTimer);typing=false;document.getElementById('dialog-text').textContent=fullTxt;return;}
+  document.getElementById('novel-dialog').onclick=null;
+  processScript();
+  document.getElementById('novel-dialog').onclick=dialogClick;
+}
+
+function showChoices(opts){
+  const box=document.getElementById('novel-choices');
+  box.classList.add('show');
+  document.getElementById('novel-dialog').style.display='none';
+  box.querySelectorAll('.choice-btn').forEach(e=>e.remove());
+  opts.forEach(o=>{
+    const btn=document.createElement('button');
+    btn.className='choice-btn';btn.textContent=o.text;
+    btn.onclick=()=>{
+      if(o.effect)o.effect();
+      updateHUD();
+      box.classList.remove('show');
+      document.getElementById('novel-dialog').style.display='flex';
+      runScript(o.next);
+    };
+    box.appendChild(btn);
+  });
+}
+
+function showChapter(num,jp,en,cb){
+  const card=document.getElementById('chapter-card');
+  document.getElementById('cc-num').textContent='ГЛАВА '+num;
+  document.getElementById('cc-jp').textContent=jp;
+  document.getElementById('cc-en').textContent=en;
+  card.style.display='flex';
+  setTimeout(()=>{card.style.display='none';if(cb)cb();},2200);
+}
+
+function runScript(id){
+  const sc=SCRIPTS[id];if(!sc)return;
+  curScript=sc;scriptPtr=0;processScript();
+}
+
+function processScript(){
+  if(scriptPtr>=curScript.length)return;
+  const n=curScript[scriptPtr++];
+  if(n.type==='scene'){setScene(n.bg,n.chars);processScript();}
+  else if(n.type==='dialog'){showDialog(n.speaker,n.text,n.char);}
+  else if(n.type==='choice'){showChoices(n.opts);}
+  else if(n.type==='chapter'){showChapter(n.num,n.jp,n.en,()=>processScript());}
+  else if(n.type==='race'){
+  // Show a brief "race" interlude then auto-continue to win path
+  showRaceInterlude(n.title, ()=>runScript(n.win));
+}
+  else if(n.type==='goto'){runScript(n.next);}
+  else if(n.type==='fn'){n.fn();processScript();}
+  else if(n.type==='ending'){showEnding(n.id);}
+}
+
+/* ═══════════════════════════════════════════════
+   SCRIPT
+═══════════════════════════════════════════════ */
+const SCRIPTS={
+  ch1:[
+    {type:'chapter',num:1,jp:'夜の東京',en:'НОЧНОЙ ТОКИО'},
+    {type:'scene',bg:'city',chars:[]},
+    {type:'dialog',speaker:'ПОВЕСТВОВАТЕЛЬ',text:'Токио, 1999 год. Тысячи неоновых огней отражаются в мокром асфальте Синдзюку. Хиро приехал из Осаки две недели назад — с пустым кошельком и страстью к скорости.',char:null},
+    {type:'dialog',speaker:'ПОВЕСТВОВАТЕЛЬ',text:'Говорят, здесь проводятся лучшие нелегальные гонки в стране. Те, кто побеждает — становятся легендой. Те, кто проигрывает...',char:null},
+    {type:'scene',bg:'garage',chars:['reiko']},
+    {type:'dialog',speaker:'РЕЙКО',text:'Эй! Ты тот самый новичок из Осаки? Я Рейко. Этот гараж — мой. И если хочешь, чтобы твоя развалюха ехала быстрее — ты в правильном месте.',char:'reiko'},
+    {type:'choice',opts:[
+      {text:'«Рад познакомиться. Мне нужен хороший механик.»',effect:()=>{G.reiko+=20;G.rep+=5;},next:'ch1_good'},
+      {text:'«Сам разберусь. Просто дай место в гараже.»',effect:()=>{G.reiko+=5;},next:'ch1_lone'},
+      {text:'«Ты слишком молодая, чтобы быть лучшим механиком.»',effect:()=>{G.reiko-=10;G.rep+=10;},next:'ch1_rude'},
+    ]}
+  ],
+  ch1_good:[
+    {type:'dialog',speaker:'РЕЙКО',text:'Хорошо говоришь. Посмотрим, как ты ездишь. Сегодня ночью на горном шоссе — отборочные. Докажи, что не зря приехал.',char:'reiko'},
+    {type:'goto',next:'ch2'}
+  ],
+  ch1_lone:[
+    {type:'dialog',speaker:'РЕЙКО',text:'Как хочешь, одиночка. Но здесь в одного не выживают. Место есть — стойло номер три.',char:'reiko'},
+    {type:'fn',fn:()=>{G.choices.alone=true;}},
+    {type:'goto',next:'ch2'}
+  ],
+  ch1_rude:[
+    {type:'dialog',speaker:'РЕЙКО',text:'...Ты это только что сказал? Окей. Запомни моё лицо, потому что именно я буду смеяться, когда твой двигатель заглохнет на первом повороте.',char:'reiko'},
+    {type:'goto',next:'ch2'}
+  ],
+
+  ch2:[
+    {type:'chapter',num:2,jp:'最初のレース',en:'ПЕРВАЯ ГОНКА'},
+    {type:'scene',bg:'mountain',chars:['ken','reiko']},
+    {type:'dialog',speaker:'КЕН',text:'О, новое лицо! Кен, Drift Kings. Слышал, ты из Осаки? Там умеют водить. Надеюсь, ты не исключение.',char:'ken'},
+    {type:'dialog',speaker:'РЕЙКО',text:'Такэси уже здесь. Он капитан Black Viper — лучший гонщик на этом шоссе три года подряд. Не недооценивай его.',char:'reiko'},
+    {type:'scene',bg:'mountain',chars:['takeshi']},
+    {type:'dialog',speaker:'ТАКЭСИ',text:'Новый претендент. Горное шоссе не прощает ошибок. Если испугаешься — лучше уйди сейчас. Не хочу подбирать тебя в кювете.',char:'takeshi'},
+    {type:'choice',opts:[
+      {text:'«Я готов. Поехали.»',effect:()=>{G.rep+=15;G.takeshi+=5;},next:'race1_pre'},
+      {text:'«Интересные слова. Посмотрим, кто кого.»',effect:()=>{G.rep+=10;G.ken+=10;},next:'race1_pre'},
+    ]}
+  ],
+  race1_pre:[
+    {type:'dialog',speaker:'КЕН',text:'Три круга по горному шоссе. Победит тот, кто финишировал первым. Всё честно — никаких правил.',char:'ken'},
+    {type:'race',title:'ГОРА ХАКОНЭ',win:'race1_win',lose:'race1_lose'}
+  ],
+  race1_win:[
+    {type:'chapter',num:3,jp:'勝利',en:'ПОБЕДА'},
+    {type:'scene',bg:'mountain',chars:['ken','reiko']},
+    {type:'fn',fn:()=>{G.rep+=25;G.raceWins++;G.reiko+=15;G.ken+=20;}},
+    {type:'dialog',speaker:'ПОВЕСТВОВАТЕЛЬ',text:'Финишный свист. Хиро пересекает черту первым. Публика взрывается. Такэси останавливается в нескольких метрах позади.',char:null},
+    {type:'dialog',speaker:'КЕН',text:'Ого! Откуда у тебя такой дрифт на четвёртом повороте?! Ты как будто чувствовал асфальт.',char:'ken'},
+    {type:'dialog',speaker:'РЕЙКО',text:'...Неплохо. Для новичка — очень неплохо. Я немного доработала подвеску перед стартом. Сказалось.',char:'reiko'},
+    {type:'scene',bg:'mountain',chars:['takeshi']},
+    {type:'dialog',speaker:'ТАКЭСИ',text:'Ты умеешь ездить. Это честно — ты победил. Но это только начало. Следующая встреча будет серьёзнее.',char:'takeshi'},
+    {type:'goto',next:'ch3'}
+  ],
+  race1_lose:[
+    {type:'chapter',num:3,jp:'敗北',en:'ПОРАЖЕНИЕ'},
+    {type:'scene',bg:'mountain',chars:['reiko']},
+    {type:'fn',fn:()=>{G.rep+=5;}},
+    {type:'dialog',speaker:'РЕЙКО',text:'Ты проиграл, но держался достойно. Такэси — лучший на этой трассе. Пока. Разберём ошибки и попробуем снова.',char:'reiko'},
+    {type:'dialog',speaker:'РЕЙКО',text:'Твоя передача слишком рано переключалась на третьем повороте. Это потеря двух секунд. Я это исправлю.',char:'reiko'},
+    {type:'goto',next:'ch3'}
+  ],
+
+  ch3:[
+    {type:'chapter',num:4,jp:'裏切り',en:'ПРЕДАТЕЛЬСТВО'},
+    {type:'scene',bg:'garage',chars:['ken','reiko']},
+    {type:'dialog',speaker:'КЕН',text:'Хиро, у нас проблема. Кто-то слил маршрут нашей команды Black Viper. Они будут готовы к нашей тактике на финальной гонке.',char:'ken'},
+    {type:'dialog',speaker:'РЕЙКО',text:'Я ничего не говорила. Значит, это кто-то из команды. Или... утечка от организаторов.',char:'reiko'},
+    {type:'choice',opts:[
+      {text:'«Нужно сменить тактику. Придумаем что-то новое.»',effect:()=>{G.reiko+=15;G.ken+=10;G.rep+=10;},next:'ch3_smart'},
+      {text:'«Найдём предателя. Кто-то из наших.»',effect:()=>{G.ken+=20;G.rep+=5;},next:'ch3_search'},
+      {text:'«Всё равно выиграем. Нас не остановить.»',effect:()=>{G.rep+=20;},next:'ch3_confident'},
+    ]}
+  ],
+  ch3_smart:[
+    {type:'dialog',speaker:'РЕЙКО',text:'Умно. Такэси готовится к тому, что мы знаем. Если мы поменяем всё — он потеряется.',char:'reiko'},
+    {type:'dialog',speaker:'КЕН',text:'Работаем всю ночь. Новый план, новые точки дрифта. Это наш шанс.',char:'ken'},
+    {type:'goto',next:'ch4'}
+  ],
+  ch3_search:[
+    {type:'dialog',speaker:'КЕН',text:'Ты прав. Нашёл. Один из механиков — его завербовали месяц назад. Уже не в команде.',char:'ken'},
+    {type:'dialog',speaker:'РЕЙКО',text:'Хорошо, что разобрались вовремя. Теперь сосредоточимся на гонке.',char:'reiko'},
+    {type:'goto',next:'ch4'}
+  ],
+  ch3_confident:[
+    {type:'dialog',speaker:'РЕЙКО',text:'...Ладно. Самоуверенность хороша, но подготовка важнее. Я всё равно подготовлю запасной план.',char:'reiko'},
+    {type:'goto',next:'ch4'}
+  ],
+
+  ch4:[
+    {type:'chapter',num:5,jp:'決戦',en:'РЕШАЮЩАЯ ГОНКА'},
+    {type:'scene',bg:'city',chars:['reiko','ken']},
+    {type:'dialog',speaker:'ПОВЕСТВОВАТЕЛЬ',text:'Midnight Circuit — главная гонка сезона. Двадцать машин, три круга по ночному Токио. Победитель становится легендой.',char:null},
+    {type:'dialog',speaker:'КЕН',text:'Это то, ради чего мы работали. Такэси снова здесь. И он злой после того раза.',char:'ken'},
+    {type:'dialog',speaker:'РЕЙКО',text:'Машина в порядке. Я провозилась с подвеской всю ночь. Ты сможешь пройти третий поворот на скорости, которую раньше считал невозможной.',char:'reiko'},
+    {type:'dialog',speaker:'РЕЙКО',text:'Хиро... удачи. Ты доказал, что заслуживаешь быть здесь.',char:'reiko'},
+    {type:'race',title:'MIDNIGHT CIRCUIT',win:'ending_win',lose:'ending_lose'}
+  ],
+
+  ending_win:[
+    {type:'fn',fn:()=>{
+      G.rep+=30;G.raceWins++;
+      const id=G.reiko>60?'legend_reiko':G.choices.alone?'legend_alone':'legend';
+      showEnding(id);
+    }}
+  ],
+  ending_lose:[
+    {type:'fn',fn:()=>{
+      showEnding(G.raceWins>0?'leaving':'rookie');
+    }}
+  ],
+};
+
+/* ═══════════════════════════════════════════════
+   ENDINGS
+═══════════════════════════════════════════════ */
+const ENDINGS={
+  legend:{icon:'🏆',type:'КОНЦОВКА A — ЛЕГЕНДА',title:'Легенда ночного Токио',desc:'Хиро пересекает финишную черту первым. Крики, фары, неон — всё сливается в один момент. Его имя будет произноситься на всех трассах страны. Рейко улыбается. Кен кричит. Токио запомнит эту ночь.'},
+  legend_reiko:{icon:'🏆',type:'КОНЦОВКА A+ — ЛЕГЕНДА И ЛЮБОВЬ',title:'Скорость и сердце',desc:'Победа на Midnight Circuit. Но важнее — взгляд Рейко, когда ты вышел из машины. «Ты доказал мне кое-что», — говорит она тихо. Токио большой. Но иногда два человека находят друг друга именно в нём.'},
+  legend_alone:{icon:'👑',type:'КОНЦОВКА B — ОДИНОЧНЫЙ КОРОЛЬ',title:'Король без команды',desc:'Ты победил один. Без команды, без поддержки — только ты и машина. Такэси кивает с уважением. Одиночки редко становятся легендами. Ты — исключение.'},
+  leaving:{icon:'🌅',type:'КОНЦОВКА C — УХОД',title:'Рассвет над Токио',desc:'Проигрыш в финале. Но ты провёл лучший сезон в своей жизни. Хиро садится в машину и смотрит на рассвет над Токио. Одни истории заканчиваются не победой — а мудростью. Дорога продолжается.'},
+  rookie:{icon:'🔧',type:'КОНЦОВКА D — НОВИЧОК',title:'Первый урок',desc:'Токио тебя победил. Пока. Рейко говорит: «Вернись. Тебе есть чему учиться». Кен смеётся: «Все легенды начинали с поражения». Первая глава закончена. История — только начинается.'},
+};
+
+function showEnding(id){
+  show('s-ending');
+  const e=ENDINGS[id]||ENDINGS.legend;
+  document.getElementById('end-icon').textContent=e.icon;
+  document.getElementById('end-type').textContent=e.type;
+  document.getElementById('end-title').textContent=e.title;
+  document.getElementById('end-desc').textContent=e.desc;
+}
+
+
+/* ═══════════════════════════════════════════════
+   RACE INTERLUDE (simple overlay instead of game)
+═══════════════════════════════════════════════ */
+function showRaceInterlude(title, cb){
+  // Create overlay
+  const ov=document.createElement('div');
+  ov.style.cssText='position:fixed;inset:0;background:#040408;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;font-family:var(--mono)';
+  const t=document.createElement('div');
+  t.style.cssText='font-size:11px;letter-spacing:6px;color:rgba(232,255,0,0.5)';
+  t.textContent='ГОНКА';
+  const h=document.createElement('div');
+  h.style.cssText='font-size:clamp(32px,6vw,72px);font-weight:900;color:#e8ff00;text-shadow:0 0 60px rgba(232,255,0,0.4);letter-spacing:4px;text-align:center';
+  h.textContent=title;
+  const bar=document.createElement('div');
+  bar.style.cssText='width:280px;height:3px;background:rgba(255,255,255,0.08);overflow:hidden;margin-top:8px';
+  const fill=document.createElement('div');
+  fill.style.cssText='height:100%;background:#e8ff00;width:0%;transition:width 2.8s linear';
+  bar.appendChild(fill);
+  const msg=document.createElement('div');
+  msg.style.cssText='font-size:11px;letter-spacing:4px;color:rgba(232,232,240,0.4);margin-top:4px';
+  msg.textContent='ФИНИШНАЯ ЧЕРТА...';
+  ov.appendChild(t);ov.appendChild(h);ov.appendChild(bar);ov.appendChild(msg);
+  document.body.appendChild(ov);
+  setTimeout(()=>{fill.style.width='100%'},50);
+  // Animate countdown
+  const steps=['3','2','1','СТАРТ!',''];
+  let si=0;
+  const iv=setInterval(()=>{
+    msg.textContent=steps[si]||'';
+    si++;if(si>=steps.length)clearInterval(iv);
+  },600);
+  setTimeout(()=>{
+    msg.style.cssText=msg.style.cssText.replace('0.4','1');
+    msg.style.color='#e8ff00';
+    msg.style.fontSize='18px';
+    msg.textContent='ПОБЕДА! 🏆';
+  },3200);
+  setTimeout(()=>{
+    ov.style.transition='opacity 0.5s';
+    ov.style.opacity='0';
+    setTimeout(()=>{document.body.removeChild(ov);cb();},500);
+  },4000);
+}
+
+/* ═══════════════════════════════════════════════
+   KEYBOARD
+═══════════════════════════════════════════════ */
+document.addEventListener('keydown',e=>{
+  if(e.key==='ArrowLeft')holdKey('left');
+  if(e.key==='ArrowRight')holdKey('right');
+  if(e.key==='ArrowUp'||e.key===' ')holdKey('gas');
+  if(e.key==='x'||e.key==='X'||e.key==='д'||e.key==='Д')doDrift();
+});
+document.addEventListener('keyup',e=>{
+  if(e.key==='ArrowLeft')releaseKey('left');
+  if(e.key==='ArrowRight')releaseKey('right');
+  if(e.key==='ArrowUp'||e.key===' ')releaseKey('gas');
+});
+
+/* ═══════════════════════════════════════════════
+   START / RESTART
+═══════════════════════════════════════════════ */
+function startNovel(){
+  show('s-novel');
+  updateHUD();
+  runScript('ch1');
+}
+
+function restartGame(){
+  G.rep=10;G.reiko=20;G.ken=20;G.takeshi=10;G.chapter=1;G.raceWins=0;G.choices={};
+  keys.left=keys.right=keys.gas=false;
+  raceRunning=false;
+  document.getElementById('novel-chars').innerHTML='';
+  document.getElementById('novel-choices').classList.remove('show');
+  show('s-title');
+  updateHUD();
+}
+</script>
+</body>
+</html>
